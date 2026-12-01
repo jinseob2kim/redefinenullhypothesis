@@ -1,0 +1,3 @@
+design,tau
+two-sample t-test: c * pooled SD,71.7779217173425
+regression: c * sqrt(n) * se(beta),150.351950465397

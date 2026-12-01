@@ -1,0 +1,11 @@
+quantity,value
+"alpha_c(n), c = 0.1, n = 10",0.039818428330405
+"alpha_c(n), c = 0.1, n = 100",0.00557459668078443
+"alpha_c(n), c = 0.1, n = 1000",8.00720435744414e-11
+"boundary rejection, c = 0.1, n = 200",0.266658836765155
+"boundary rejection, c = 0.1, n = 500",0.337864270042707
+"boundary rejection, c = 0.1, n = 1000",0.381129820243449
+"boundary rejection, c = 0.1, n = 2000",0.414315414101478
+"boundary rejection, c = 0.1, n = 1e+05",0.487641944140996
+"k_ci - k_unc at n = 10000, c = 0.1",0.0186220956343654
+same in SE units,1.86220956343654

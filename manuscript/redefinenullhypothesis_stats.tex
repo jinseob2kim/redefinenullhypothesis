@@ -156,6 +156,7 @@
 \usepackage{makecell}
 \usepackage{xcolor}
 \usepackage{authblk}
+\AtBeginDocument{\floatplacement{table}{H}}
 \AtBeginDocument{\hypersetup{pdfauthor={Jinseob Kim; Taehee Shin}}}
 \renewcommand\Affilfont{\normalsize}
 \author[1,*]{Jinseob Kim}
@@ -211,8 +212,8 @@
 \hypersetup{
   pdftitle={Redefining the Null Hypothesis: Incorporating Uncertainty to Address the Limitations of Traditional p-values},
   pdfkeywords={p-value, effect size, null
-hypothesis, uncertainty, hypothesis testing, statistical
-significance, equivalence testing},
+hypothesis, uncertainty, minimum-effect test, equivalence testing, prior
+predictive check, statistical significance},
   colorlinks=true,
   linkcolor={blue},
   filecolor={Maroon},
@@ -224,31 +225,33 @@ significance, equivalence testing},
 \title{Redefining the Null Hypothesis: Incorporating Uncertainty to
 Address the Limitations of Traditional p-values}
 \author{}
-\date{November 16, 2026}
+\date{December 1, 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
-The p-value has a fundamental limitation: with sufficiently large
-samples, even trivially small effects become statistically significant,
-because most studies test the unrealistic point null hypothesis that the
-true effect is exactly zero. We propose a hypothesis testing framework
-that incorporates uncertainty into the null hypothesis by replacing the
-point null with a normal distribution centered at the null value. The
-resulting test statistic is the conventional statistic shrunk by a
-factor of \(1/\sqrt{1+nc^2}\), where \(c\) is the standardized
-uncertainty, yielding an effect-size-integrated p-value. Simulation
-studies show that the test controls the Type I error rate at or below
-the nominal level, with exact size under the distributional null and
-conservative behavior under the point null. Its minimum detectable
-effect converges to approximately \(1.96c\) as the sample size grows, so
-effects below this threshold cannot reach significance however large the
-sample. We illustrate the approach with data on maternal smoking and
-birth weight and compare it with equivalence testing. The framework
-incorporates effect size directly into hypothesis testing and offers a
-principled way to distinguish statistical from practical significance.
+With large samples, conventional tests declare negligible effects
+statistically significant because they test a point null hypothesis. We
+study a test that replaces the point null with a normal distribution of
+effects with standard deviation \(\tau\), integrating effect size into
+the p-value. The statistic divides the estimate by
+\(\sqrt{\mathrm{se}^2+\tau^2}\); in the one-sample case it is the usual
+statistic shrunk by \(1/\sqrt{1+nc^2}\), with \(c = \tau/\sigma\). It
+coincides with Box's prior predictive check and the distributional null
+test of Costello and Watts, with exact size when effects are drawn from
+the null distribution. For a fixed effect, the rejection probability
+tends to zero below \(\delta = 1.96\tau\) and to one above it, but
+approaches 0.5 at \(\delta\). The test is therefore a consistent screen
+for practically relevant effects, not a level-\(\alpha\) test that the
+effect is at most \(\delta\); the minimum-effect test of Hodges and
+Lehmann controls that error at the cost of power. Specifying \(\tau\) in
+parameter units extends the test to regression and multivariate Wald
+statistics; we give a closed-form sample size formula and an equivalent
+significance level, and discuss multiple testing as an increase in
+\(\tau\). Birth weight examples with 189 and 3.5 million births
+illustrate the procedures.
 \end{abstract}
 
-\noindent\textbf{Keywords:} p-value; effect size; null hypothesis; uncertainty; hypothesis testing; statistical significance; equivalence testing
+\noindent\textbf{Keywords:} p-value; effect size; null hypothesis; uncertainty; minimum-effect test; equivalence testing; prior predictive check; statistical significance
 \bigskip
 
 
@@ -297,114 +300,169 @@ Effect size, which standardizes the observed difference---typically by
 dividing by the standard deviation---is already used in sample size
 calculations. Establishing a realistic null hypothesis is not only
 important in itself but is also directly connected to considering effect
-sizes.
+sizes. In this paper, the null hypothesis carries a single uncertainty
+parameter, which brings the effect size into the p-value.
 
-\subsection{Related Work}\label{related-work}
+\subsection{Related Work}\label{sec-related}
 
-Several approaches have been proposed to address the limitations of
-traditional null hypothesis significance testing:
+Several approaches replace the point null with a set of practically
+negligible effects or let the significance level depend on the sample
+size.
 
-\textbf{Interval null hypotheses.} Hodges and Lehmann proposed testing
-whether a parameter lies within a small neighborhood of the null value
-rather than exactly at it, on the grounds that point hypotheses are
-seldom exactly true (\citeproc{ref-hodges1954testing}{Hodges and Lehmann
-1954}). Equivalence testing, minimum-effect testing, and
-second-generation p-values can all be viewed as descendants of this
-idea; our distributional null is a smooth analog of the interval null.
+\textbf{Interval nulls and minimum-effect tests.} Hodges and Lehmann
+proposed testing whether a parameter lies within a small neighborhood
+\(|\theta - \theta_0| \le \delta\) of the null value, on the grounds
+that point hypotheses are seldom exactly true, and derived a test whose
+rejection rate equals \(\alpha\) at the boundary
+\(|\theta - \theta_0| = \delta\)
+(\citeproc{ref-hodges1954testing}{Hodges and Lehmann 1954}).
+Minimum-effect tests apply the same idea in the general linear model,
+using noncentral \(F\) distributions so that the error rate is
+controlled at the smallest effect regarded as important
+(\citeproc{ref-murphy1999testing}{Murphy and Myors 1999}). These tests
+control the rejection rate for every fixed effect in the negligible
+region, and we use the Hodges--Lehmann test as the main comparator
+(Section~\ref{sec-fixed} and Section~\ref{sec-compare}).
 
-\textbf{Lindley's paradox.} Lindley showed that, for a fixed p-value,
+\textbf{Equivalence tests and second-generation p-values.} Equivalence
+testing reverses the roles of the hypotheses: the two one-sided tests
+(TOST) procedure takes \(|\theta - \theta_0| \ge \delta\) as the null
+hypothesis and seeks evidence that the effect is negligible
+(\citeproc{ref-lakens2017equivalence}{Lakens 2017}). Second-generation
+p-values (SGPV) measure the overlap between an interval estimate and a
+prespecified null interval, with a correction for imprecise interval
+estimates (\citeproc{ref-blume2018second}{Blume et al. 2018}); an SGPV
+of 0 means that the interval estimate lies entirely outside the null
+interval, which is the interval criterion analyzed in
+Section~\ref{sec-fixed}. Both approaches require a prespecified bound,
+and Lakens et al.~discuss how to set this smallest effect size of
+interest (\citeproc{ref-lakens2018equivalence}{Lakens et al. 2018}).
+
+\textbf{Distributional null hypotheses.} Cox and Hinkley noted that when
+the null hypothesis is meant to cover departures so small as to be of no
+practical importance, a non-degenerate null distribution for the mean,
+such as \(\mu \sim N(\mu_0, v_0)\), is appropriate; they used it in a
+Bayesian comparison with an alternative rather than to construct a
+p-value (\citeproc{ref-cox1974theoretical}{Cox and Hinkley 1974, sec.
+10.5}). Box used the prior predictive distribution of the data to check
+a Bayesian model (\citeproc{ref-box1980sampling}{Box 1980}). Costello
+and Watts derived the test statistic studied here for one- and
+two-sample t-tests, interpreted the null variance as between-experiment
+variation estimated from multi-site replication studies, and combined
+the test with a probability of replication
+(\citeproc{ref-costello2020distributional}{Costello and Watts 2020}).
+Section~\ref{sec-contrib} states how our work differs.
+
+\textbf{Bayesian approaches.} Lindley showed that, for a fixed p-value,
 the posterior probability of a point null hypothesis tends to one as the
 sample size grows, so that frequentist and Bayesian conclusions diverge
 in large samples (\citeproc{ref-lindley1957statistical}{Lindley 1957}).
-Our framework addresses the same large-sample tension from the
-frequentist side.
+In Bayesian inference, the region of practical equivalence (ROPE) plays
+the role of a null interval
+(\citeproc{ref-kruschke2018bayesian}{Kruschke and Liddell 2018}).
 
-\textbf{Equivalence Testing and TOST.} The Two One-Sided Tests (TOST)
-procedure tests whether an effect falls within a pre-specified
-equivalence bound \([-\delta, \delta]\), effectively asking whether the
-effect is ``practically equivalent to zero'' rather than exactly zero
-(\citeproc{ref-lakens2017equivalence}{Lakens 2017}). Our approach shares
-this motivation but implements it through a continuous uncertainty
-parameter rather than discrete bounds.
-
-\textbf{Second-Generation p-values (SGPV).} Blume et al.~proposed
-second-generation p-values that incorporate a null interval rather than
-a point null (\citeproc{ref-blume2018second}{Blume et al. 2018}). Our
-approach is conceptually similar, replacing the point null with a
-distributional assumption that serves as a continuous analog to the null
-interval.
-
-\textbf{Region of Practical Equivalence (ROPE).} In Bayesian inference,
-the ROPE defines a range of parameter values considered practically
-equivalent to the null value
-(\citeproc{ref-kruschke2018bayesian}{Kruschke and Liddell 2018}). While
-our method operates within a frequentist framework, it shares the
-philosophical motivation of distinguishing between statistical and
-practical significance.
-
-\textbf{Redefining Statistical Significance.} Benjamin et al.~proposed
-lowering the significance threshold to 0.005 to reduce false positive
-rates (\citeproc{ref-Benjamin2018}{Benjamin et al. 2018}). However, this
-approach does not address the fundamental issue that any fixed threshold
-can be overcome with sufficient sample size.
+\textbf{Sample-size-dependent significance levels.} Benjamin et
+al.~proposed lowering the significance threshold to 0.005
+(\citeproc{ref-Benjamin2018}{Benjamin et al. 2018}), which still leaves
+any fixed threshold to be overcome by a large enough sample. Cox and
+Hinkley showed that keeping the posterior odds approximately constant
+requires the significance level to decrease like \((n \log n)^{-1/2}\)
+(\citeproc{ref-cox1974theoretical}{Cox and Hinkley 1974, sec. 10.5}).
+The test studied here is equivalent to a significance level that
+decreases exponentially in \(n\) (Section~\ref{sec-shrink} and
+Section~\ref{sec-adaptive}).
 
 Existing practice typically reports p-values and effect sizes side by
-side and leaves their joint interpretation to the reader. In our
-framework, the effect size enters the test statistic directly, yielding
-a sample-size-adaptive criterion that penalizes trivially small effects.
+side and leaves their joint interpretation to the reader. In the
+framework studied here, the effect size enters the test statistic
+directly through the uncertainty attached to the null hypothesis.
 
-\subsection{Contributions}\label{contributions}
+\subsection{Contributions}\label{sec-contrib}
+
+The one-sample statistic is not new: it is Box's prior predictive check
+of a normal model (\citeproc{ref-box1980sampling}{Box 1980}) and the
+distributional null test of Costello and Watts
+(\citeproc{ref-costello2020distributional}{Costello and Watts 2020}).
+Our contributions concern how the null uncertainty is specified and what
+the test does and does not control.
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \item
-  \textbf{Effect-size-integrated p-value:} Introducing standardized
-  uncertainty into the null via \(\tau = c\sigma\) shrinks Wald
-  statistics by \(1/\sqrt{1+nc^2}\), integrating effect size and sample
-  size into a single measure.
+  \textbf{Parameter-scale formulation:} We specify the null uncertainty
+  \(\tau\) in the units of the parameter and write the statistic for any
+  approximately normal estimator,
+  \(W_\tau = (\hat\theta - \theta_0)/\sqrt{\mathrm{se}^2 + \tau^2}\).
+  This extends the test to two-sample comparisons with unequal
+  variances, regression coefficients, generalized linear models and
+  multivariate Wald statistics without an effective sample size, which
+  would make the threshold depend on the design
+  (Section~\ref{sec-extension}).
 \item
-  \textbf{Minimum detectable effect and sample size:} The framework
-  yields \(\text{MDE}(n) = z_{1-\alpha/2}\sqrt{1/n + c^2}\), which
-  bounds significance even as \(n \to \infty\), together with a
-  closed-form sample size formula (Section~\ref{sec-samplesize}).
+  \textbf{Error rates for fixed effects:} We derive the rejection
+  probability for a fixed effect, show that the test is consistent on
+  both sides of the threshold \(\delta = z_{1-\alpha/2}\tau\) but has a
+  rejection probability approaching 0.5 at \(\delta\), and compare it
+  with the Hodges--Lehmann test and the interval criterion
+  (Section~\ref{sec-fixed} and Section~\ref{sec-sim}).
 \item
-  \textbf{Calibration and interpretation:} The test has exact size
-  \(\alpha\) under the distributional null and is conservative under the
-  point null, and its rejection region is closely related to the
-  interval criteria underlying TOST and SGPV.
+  \textbf{Design and implementation:} We distinguish the critical effect
+  size, a criterion for the observed effect, from the power-based
+  minimum detectable effect; give a closed-form sample size formula
+  valid for any target power of at least 0.5; and express the test as a
+  sample-size-dependent significance level that can be used with
+  standard software (Section~\ref{sec-shrink}, Section~\ref{sec-mde} and
+  Section~\ref{sec-samplesize}).
+\item
+  \textbf{Examples and guidance:} We illustrate the procedures with a
+  threshold stated in grams in birth weight data with 189 and 3.5
+  million births (Section~\ref{sec-real}), give guidance on specifying
+  the threshold and choosing among procedures
+  (Section~\ref{sec-guidelines}), and outline how the same uncertainty
+  parameter can express multiplicity (Section~\ref{sec-multiple}).
 \end{enumerate}
 
 The remainder of this paper is organized as follows.
-Section~\ref{sec-methods} introduces the uncertainty-adjusted null
-hypothesis, derives the shrinkage factor and the minimum detectable
-effect, and extends the approach to t, regression, and chi-square
-statistics. Section~\ref{sec-results} evaluates Type I error and power
-by simulation (Section~\ref{sec-sim}), applies the method to birth
-weight data (Section~\ref{sec-real}), and compares it with equivalence
-testing (Section~\ref{sec-tost}). Section~\ref{sec-guidelines} gives
-practical guidance on choosing \(c\) and on sample size calculation.
-Section~\ref{sec-discussion} discusses the relation to Bayesian
-approaches, an exploratory extension to multiple testing, and
-limitations, and Section~\ref{sec-conclusion} concludes.
+Section~\ref{sec-methods} introduces the distributional null hypothesis,
+the shrinkage factor and the critical effect size, extends the test to
+other estimators, and derives its error rates for fixed effects.
+Section~\ref{sec-results} reports simulations (Section~\ref{sec-sim})
+and real data examples (Section~\ref{sec-real}).
+Section~\ref{sec-guidelines} gives practical guidance.
+Section~\ref{sec-discussion} discusses the interpretation of the
+distributional null, sample-size-dependent significance levels, multiple
+testing and limitations, and Section~\ref{sec-conclusion} concludes.
 
 \section{Materials and Methods}\label{sec-methods}
 
-\subsection{Null Hypothesis with
-Uncertainty}\label{null-hypothesis-with-uncertainty}
+\subsection{Sampling Model and the Distributional Null
+Hypothesis}\label{sec-model}
 
-Consider drawing \(n\) samples \(X_1, X_2, \ldots, X_n\) from a
-population with unknown mean and known variance \(\sigma^2\), where we
-wish to test whether the population mean equals \(\mu_0\). In the
-traditional framework, the null hypothesis is \(H_0: \mu = \mu_0\).
-Under this assumption:
+Let \(X_1, \ldots, X_n\) be observations that, given the population mean
+\(\mu\), are independent and normally distributed with mean \(\mu\) and
+known variance \(\sigma^2\); Section~\ref{sec-extension} treats unknown
+variances and other estimators. We write \(d = (\mu - \mu_0)/\sigma\)
+for the true standardized effect and
+\(\hat d = (\bar X - \mu_0)/\sigma\) for its estimate, so that
+\(\hat d \sim N(d, 1/n)\). Under the conventional null hypothesis
+\(H_0: \mu = \mu_0\),
 
-\[z = \dfrac{\bar{X} - \mu_0}{\sigma/\sqrt{n}} \sim N(0,1)\]
+\[z = \dfrac{\bar{X} - \mu_0}{\sigma/\sqrt{n}} \sim N(0,1).\]
 
-We now introduce uncertainty into the null hypothesis. The formulation
-\(H_0: \mu \sim N(\mu_0, \tau^2)\) expresses that while we believe the
-population mean is \(\mu_0\), we acknowledge uncertainty of magnitude
-\(\tau\). When \(\tau = 0\), this reduces to the traditional null
-hypothesis (Figure~\ref{fig-null-uncertainty}).
+We replace the point null with the distributional null hypothesis
+\(H_0^\tau: \mu \sim N(\mu_0, \tau^2)\). Under \(H_0^\tau\), the mean of
+the study population is a single draw from a normal distribution
+centered at \(\mu_0\), made independently of the sampling errors, and
+the \(n\) observations are then drawn given \(\mu\)
+(Figure~\ref{fig-null-uncertainty}). The sample mean is therefore
+marginally normal with mean \(\mu_0\) and variance
+\(\sigma^2/n + \tau^2\), so that
+
+\begin{equation}\protect\phantomsection\label{eq-ztau}{z_{\tau} = \dfrac{\bar{X} - \mu_0}{\sqrt{\sigma^2/n + \tau^2}} \sim N(0,1)}\end{equation}
+
+exactly. When \(\tau = 0\), \(H_0^\tau\) is the point null. We use
+\(\tau\) for the null standard deviation in the original units and
+\(c = \tau/\sigma\) for its standardized value.
 
 \begin{figure}[H]
 
@@ -414,43 +472,56 @@ hypothesis (Figure~\ref{fig-null-uncertainty}).
 
 }
 
-\caption{\label{fig-null-uncertainty}Null hypothesis with uncertainty:
-\(\mu_0 = 0\), varying \(\tau\)}
+\caption{\label{fig-null-uncertainty}Distributional null hypotheses
+\(\mu \sim N(\mu_0, \tau^2)\) with \(\mu_0 = 0\) for several values of
+\(\tau\). As \(\tau \to 0\), the distribution concentrates at \(\mu_0\),
+which is the point null.}
 
 \end{figure}%
 
-\textbf{Notation.} Throughout this paper, we use two related uncertainty
-parameters:
+The calibration in Equation (\ref{eq-ztau}) is marginal: the probability
+of rejection is \(\alpha\) when averaged over
+\(\mu \sim N(\mu_0, \tau^2)\). This admits two readings. In a
+random-effects reading, the means of different studies vary as
+\(N(\mu_0, \tau^2)\), and the test checks whether the observed mean is
+compatible with this model; this is the prior predictive check of Box
+(\citeproc{ref-box1980sampling}{Box 1980}) and the reading of Costello
+and Watts (\citeproc{ref-costello2020distributional}{Costello and Watts
+2020}). In the usual frequentist reading, \(\mu\) is a fixed unknown
+constant and \(N(\mu_0, \tau^2)\) is not a sampling distribution. The
+null distribution then serves to define the critical value of the test
+and, through \(\delta = z_{1-\alpha/2}\tau\), a band
+\(|\mu - \mu_0| \le \delta\) of effects regarded as practically
+negligible. Under this reading, the relevant error rate is the rejection
+probability for each fixed \(\mu\), which we derive in
+Section~\ref{sec-fixed}. We choose \(\tau\) from the smallest effect of
+practical interest (Section~\ref{sec-threshold}), rather than estimating
+it from between-study variation or eliciting it as a prior.
 
-\begin{itemize}
-\tightlist
-\item
-  \(\tau\): Uncertainty in the original measurement units
-\item
-  \(c\): Standardized uncertainty, defined as \(c = \tau/\sigma\)
-\end{itemize}
+\subsection{The Shrinkage Factor and an Equivalent Significance
+Level}\label{sec-shrink}
 
-Since the population mean \(\mu_0\) itself carries uncertainty, the
-variance of \(\bar{X} - \mu_0\) becomes \(\sigma^2/n + \tau^2\). The
-reformulated test statistic is:
+Substituting \(\tau = c\sigma\) in Equation (\ref{eq-ztau}) gives
 
-\[z_{\tau} = \dfrac{\bar{X} - \mu_0}{\sqrt{\sigma^2/n + \tau^2}} \sim N(0,1)\]
+\begin{equation}\protect\phantomsection\label{eq-zc}{z_{c\sigma} = \dfrac{\bar{X} - \mu_0}{\sqrt{\sigma^2/n + c^2\sigma^2}} = \dfrac{z}{\sqrt{1 + nc^2}}.}\end{equation}
 
-\subsection{The Shrinkage Factor}\label{the-shrinkage-factor}
+Significance at level \(\alpha\) now requires
+\(|z| > z_{1-\alpha/2}\sqrt{1 + nc^2}\), so the conventional statistic
+must be \(\sqrt{1 + nc^2}\) times larger than under the point null
+(Figure~\ref{fig-p-shrinkage}). Equivalently, the test rejects when the
+conventional p-value \(p = 2\{1 - \Phi(|z|)\}\) falls below the
+sample-size-dependent significance level
 
-Substituting \(\tau = c\sigma\) yields:
+\begin{equation}\protect\phantomsection\label{eq-alphac}{\alpha_c(n) = 2\left\{1 - \Phi\left(z_{1-\alpha/2}\sqrt{1 + nc^2}\right)\right\},}\end{equation}
 
-\[z_{c\sigma} = \dfrac{\bar{X} - \mu_0}{\sqrt{\sigma^2/n + c^2\sigma^2}} = \dfrac{z}{\sqrt{1 + nc^2}}\]
-
-This reveals that achieving statistical significance now requires a
-z-value that is \(\sqrt{1 + nc^2}\) times larger than under traditional
-hypothesis testing. Crucially, when \(c \neq 0\), we have:
-
-\[|z_{c\sigma}| < \left|\frac{\bar{X} - \mu_0}{\tau}\right|\]
-
-meaning that effects smaller than \(1.96 \times \tau\) can never achieve
-\(p_{c\sigma} < 0.05\), regardless of sample size
-(Figure~\ref{fig-p-shrinkage}).
+where \(\Phi\) is the standard normal distribution function. The test
+can therefore be applied with any software that reports a conventional
+normal-reference p-value; Section~\ref{sec-general} and
+Section~\ref{sec-ttest} give the corresponding levels for general
+estimators and for t-tests. For \(\alpha = 0.05\) and \(c = 0.1\),
+\(\alpha_c(n)\) is 0.040, 0.0056 and \(8.0 \times 10^{-11}\) for
+\(n = 10\), 100 and 1,000. Section~\ref{sec-adaptive} compares this rate
+of decrease with other sample-size-dependent significance levels.
 
 \begin{figure}[H]
 
@@ -460,27 +531,48 @@ meaning that effects smaller than \(1.96 \times \tau\) can never achieve
 
 }
 
-\caption{\label{fig-p-shrinkage}Effect-size-integrated \(p_{c\sigma}\)
-across uncertainty (\(c\)) and sample size (\(n\))}
+\caption{\label{fig-p-shrinkage}Uncertainty-adjusted p-value
+\(p_{c\sigma}\) against the conventional p-value \(p\) for several
+values of \(c\) and \(n\).}
 
 \end{figure}%
 
-\subsection{Minimum Detectable Effect}\label{minimum-detectable-effect}
+\subsection{Critical Effect Size and Minimum Detectable
+Effect}\label{sec-mde}
 
-Expressing \(|z_{c\sigma}|\) in terms of effect size
-\(d = |\bar{X} - \mu_0|/\sigma\) yields:
+In terms of the estimated effect,
+\(|z_{c\sigma}| = |\hat d|/\sqrt{1/n + c^2}\), so the test rejects when
 
-\[|z_{c\sigma}| = \dfrac{d}{\sqrt{1/n + c^2}}\]
+\begin{equation}\protect\phantomsection\label{eq-kn}{|\hat d| > k_n = z_{1-\alpha/2}\sqrt{\frac{1}{n} + c^2}.}\end{equation}
 
-For significance at level \(\alpha\), we require
-\(|z_{c\sigma}| > z_{1-\alpha/2}\), giving:
+We call \(k_n\) the critical effect size: an observed effect must exceed
+\(k_n\) to be declared significant. It decreases to \(z_{1-\alpha/2}c\)
+as \(n \to \infty\) (Figure~\ref{fig-mde}). Because
+\(|z_{c\sigma}| < |\bar X - \mu_0|/\tau\) for every \(n\), an observed
+difference \(|\bar X - \mu_0|\) smaller than
+\(\delta = z_{1-\alpha/2}\tau\) is never significant, however large the
+sample.
 
-\[\text{MDE}(n) = z_{1-\alpha/2} \cdot \sqrt{\frac{1}{n} + c^2}\]
+This statement concerns the observed effect. Whether a true effect is
+detected is a question of power. For a fixed \(d\), the rejection
+probability is
 
-As \(n \to \infty\),
-\(\text{MDE} \to z_{1-\alpha/2} \cdot c \approx 1.96c\) (for
-\(\alpha = 0.05\)). This provides a natural floor on detectable effects
-(Figure~\ref{fig-mde}).
+\begin{equation}\protect\phantomsection\label{eq-power}{P(\text{reject} \mid d) = 1 - \Phi\{\sqrt{n}(k_n - d)\} + \Phi\{-\sqrt{n}(k_n + d)\},}\end{equation}
+
+and we define the minimum detectable effect
+\(\mathrm{MDE}_{1-\beta}(n)\) as the smallest \(|d|\) for which this
+probability is at least \(1 - \beta\). Ignoring the last term of
+Equation (\ref{eq-power}),
+
+\begin{equation}\protect\phantomsection\label{eq-mde}{\mathrm{MDE}_{1-\beta}(n) \approx k_n + \frac{z_{1-\beta}}{\sqrt{n}}.}\end{equation}
+
+At \(d = k_n + z_{1-\beta}/\sqrt{n}\), the neglected term equals
+\(\Phi(-2\sqrt{n}\,k_n - z_{1-\beta}) \le \Phi(-2z_{1-\alpha/2} - z_{1-\beta})\),
+which is below \(5 \times 10^{-5}\) for \(\alpha = 0.05\) and
+\(1 - \beta \ge 0.5\). Both \(k_n\) and \(\mathrm{MDE}_{1-\beta}(n)\)
+converge to \(z_{1-\alpha/2}c\). At finite \(n\), however, a true effect
+smaller than \(z_{1-\alpha/2}c\) is declared significant with positive
+probability (Section~\ref{sec-fixed}).
 
 \begin{figure}[H]
 
@@ -490,141 +582,347 @@ As \(n \to \infty\),
 
 }
 
-\caption{\label{fig-mde}Minimum Detectable Effect (MDE) as a function of
-sample size for different uncertainty levels}
+\caption{\label{fig-mde}Critical effect size
+\(k_n = z_{0.975}\sqrt{1/n + c^2}\) as a function of the sample size for
+several values of \(c\). Dashed lines mark the limits \(z_{0.975}c\).}
 
 \end{figure}%
 
-\subsection{Extension to Other
-Statistics}\label{extension-to-other-statistics}
+\subsection{Extension to Other Estimators}\label{sec-extension}
 
-\subsubsection{t-tests}\label{t-tests}
+\subsubsection{General Form}\label{sec-general}
 
-For one-sample and paired t-tests:
-\[t_{cs} = \dfrac{t}{\sqrt{1 + nc^2}}\]
+Let \(\hat\theta\) be an estimator of a scalar parameter \(\theta\) that
+is approximately \(N(\theta, \mathrm{se}^2)\), with \(\mathrm{se}\)
+known or consistently estimated, and let \(\theta_0\) be the null value.
+Specifying the null uncertainty \(\tau\) in the units of \(\theta\), the
+distributional null \(\theta \sim N(\theta_0, \tau^2)\) gives
 
-For independent two-sample t-tests (equal variance):
-\[t_{cs_p} = \dfrac{t}{\sqrt{1 + \frac{n_1 n_2}{n_1 + n_2} c^2}}\]
+\begin{equation}\protect\phantomsection\label{eq-wtau}{W_\tau = \frac{\hat\theta - \theta_0}{\sqrt{\mathrm{se}^2 + \tau^2}} = \frac{W}{\sqrt{1 + \tau^2/\mathrm{se}^2}}, \qquad p_\tau = 2\{1 - \Phi(|W_\tau|)\},}\end{equation}
 
-\subsubsection{Regression Coefficients}\label{regression-coefficients}
+where \(W = (\hat\theta - \theta_0)/\mathrm{se}\) is the conventional
+Wald statistic. The ratio \(\tau^2/\mathrm{se}^2\) takes the place of
+\(nc^2\): in the one-sample case, \(\mathrm{se}^2 = \sigma^2/n\) and
+\(\tau = c\sigma\) give \(\tau^2/\mathrm{se}^2 = nc^2\), and Equation
+(\ref{eq-wtau}) reduces to Equation (\ref{eq-zc}). The threshold
+\(\delta = z_{1-\alpha/2}\tau\) is then stated in the units of
+\(\theta\) and does not depend on how the data were collected. The
+results of Section~\ref{sec-mde} and Section~\ref{sec-fixed} carry over
+with \(\sqrt{n}\) replaced by \(1/\mathrm{se}\) and \(k_n\) by
+\(z_{1-\alpha/2}\sqrt{\mathrm{se}^2 + \tau^2}\), and the equivalent
+significance level for the conventional p-value is
+\(2\{1 - \Phi(z_{1-\alpha/2}\sqrt{1 + \tau^2/\mathrm{se}^2})\}\).
 
-For linear and generalized linear models:
-\[z_{c} = \dfrac{z}{\sqrt{1 + nc^2}}\]
+\subsubsection{t-Tests}\label{sec-ttest}
 
-where \(z = \hat{\beta}/\text{se}(\hat{\beta})\) is the Wald statistic.
+For the one-sample and paired t-tests with \(\tau = c\sigma\),
 
-\textbf{Note on effective sample size.} In regression models with \(p\)
-predictors, one may use the effective sample size
-\(n_{\text{eff}} = n - p - 1\) (residual degrees of freedom) instead of
-\(n\). For most practical purposes with moderate \(p/n\) ratios, using
-\(n\) directly yields similar results.
+\begin{equation}\protect\phantomsection\label{eq-tc}{t_{cs} = \dfrac{t}{\sqrt{1 + nc^2}} \sim t_{n-1}}\end{equation}
 
-\subsubsection{Welch t-test (Unequal
-Variances)}\label{welch-t-test-unequal-variances}
+exactly under \(H_0^\tau\), provided that the observations (or paired
+differences) are independent and normally distributed given \(\mu\) with
+a common variance \(\sigma^2\), and that
+\(\mu \sim N(\mu_0, c^2\sigma^2)\) independently of the sampling errors.
+The result holds because the sample variance \(s^2\) is independent of
+\(\bar X\) and \(\mu\), so that \((\bar X - \mu_0)/(s\sqrt{1/n + c^2})\)
+is a standard normal variable divided by an independent
+\(\sqrt{\chi^2_{n-1}/(n-1)}\) variable; Costello and Watts give the same
+derivation (\citeproc{ref-costello2020distributional}{Costello and Watts
+2020}). Here \(\tau = c\sigma\) is proportional to the unknown
+\(\sigma\) and is estimated by \(cs\). Equivalently, the conventional
+t-test p-value is compared with
+\(2F_{n-1}(-t_{n-1,1-\alpha/2}\sqrt{1 + nc^2})\), where \(F_{n-1}\) and
+\(t_{n-1,1-\alpha/2}\) are the distribution function and quantile of the
+t distribution with \(n-1\) degrees of freedom. For two independent
+normal samples with a common variance \(\sigma^2\), the null
+\(\mu_1 - \mu_2 \sim N(0, c^2\sigma^2)\) gives, under the same
+conditions,
 
-The shrinkage principle extends naturally to the Welch t-test for
-unequal variances. The same factor \(1/\sqrt{1 + n_{\text{eff}}c^2}\)
-applies, where \(n_{\text{eff}}\) is computed from the
-Welch-Satterthwaite approximation.
+\begin{equation}\protect\phantomsection\label{eq-tcsp}{t_{cs_p} = \dfrac{t}{\sqrt{1 + n_\text{eff}\,c^2}} \sim t_{n_1 + n_2 - 2}, \qquad n_\text{eff} = \frac{n_1 n_2}{n_1 + n_2},}\end{equation}
 
-\subsubsection{General Formulation}\label{general-formulation}
+where \(t\) is the pooled two-sample statistic and
+\(n_\text{eff} = \sigma^2/\mathrm{se}^2\), so that \(\tau = c\sigma\) in
+Equation (\ref{eq-wtau}).
 
-For a Wald-type statistic \(W\) on the z or t scale, the
-uncertainty-adjusted statistic and two-sided p-value are:
-\[W_{c} = \frac{W}{\sqrt{1 + n_{\text{eff}} c^2}}, \quad p_{c\sigma} = 2\left(1 - F_{W}(|W_c|)\right)\]
+When \(\tau\) is fixed in the original units rather than proportional to
+\(\sigma\), \((\bar X - \mu_0)/\sqrt{s^2/n + \tau^2}\) is not exactly
+t-distributed. A Satterthwaite approximation that treats \(\tau^2\) as a
+known constant gives \(\nu_\tau = (n-1)(1 + n\tau^2/s^2)^2\) degrees of
+freedom. Because \(\nu_\tau \ge n - 1\), the normal reference
+distribution is adequate unless both \(n\) and \(n\tau^2/s^2\) are
+small. Because \(\nu_\tau\) increases with \(\tau\), with very few
+degrees of freedom \(p_\tau\) computed from \(t_{\nu_\tau}\) can fall
+below the conventional p-value; the reference \(t_{n-1}\) avoids this
+and is conservative.
 
-where \(F_W\) is the standard normal or t distribution function.
+\subsubsection{Unequal Variances}\label{sec-welch}
 
-For a chi-square Wald statistic
-\(X^2 = \hat{\boldsymbol\theta}^\top \hat{V}^{-1} \hat{\boldsymbol\theta}\)
-with \(k\) degrees of freedom, the statistic is already on a squared
-scale, so the shrinkage factor enters squared. If the null uncertainty
-is taken proportional to the sampling covariance,
-\(\boldsymbol\theta \sim N(\mathbf{0},\, n_{\text{eff}} c^2 \hat{V})\),
-then
-\[X^2_{c} = \frac{X^2}{1 + n_{\text{eff}} c^2} \sim \chi^2_k, \quad p_{c\sigma} = 1 - F_{\chi^2_k}(X^2_c)\]
+With unequal variances there is no common \(\sigma\) on which to base
+\(c\), so we specify \(\tau\) directly in the units of the mean
+difference:
 
-which uses only the upper tail. For \(k = 1\), \(X^2 = z^2\) and this
-reduces exactly to the z-scale formula above.
+\begin{equation}\protect\phantomsection\label{eq-welch}{t_\tau = \frac{\bar X_1 - \bar X_2}{\sqrt{s_1^2/n_1 + s_2^2/n_2 + \tau^2}}.}\end{equation}
 
-\subsubsection{Connection to Confidence Intervals}\label{sec-ci}
+Treating \(\tau^2\) as a known constant, the Welch--Satterthwaite
+approximation gives the reference distribution \(t_{\nu_\tau}\) with
 
-The criterion \(|z_{c\sigma}| > z_{1-\alpha/2}\) is closely related to,
-but not identical to, requiring that the \((1-\alpha)\) confidence
-interval for the effect lies entirely outside the expanded null interval
-\([-z_{1-\alpha/2} c\sigma, +z_{1-\alpha/2} c\sigma]\). On the
-standardized scale, the interval criterion requires
-\(d > z_{1-\alpha/2}(1/\sqrt{n} + c)\), whereas our criterion requires
-\(d > z_{1-\alpha/2}\sqrt{1/n + c^2}\). Because
-\(\sqrt{1/n + c^2} \le 1/\sqrt{n} + c\), the interval criterion is a
-sufficient but more conservative condition; the two approximately
-coincide when either \(1/\sqrt{n}\) or \(c\) dominates. This provides an
-intuitive bridge to TOST and SGPV, which also rely on interval-based
-reasoning.
+\begin{equation}\protect\phantomsection\label{eq-nuwelch}{\nu_\tau = \frac{(s_1^2/n_1 + s_2^2/n_2 + \tau^2)^2}{(s_1^2/n_1)^2/(n_1 - 1) + (s_2^2/n_2)^2/(n_2 - 1)},}\end{equation}
 
-\subsection{Use of Generative AI}\label{sec-ai}
+which reduces to Welch's degrees of freedom when \(\tau = 0\). As for
+Welch's test, this reference distribution is an approximation. In
+simulations under the distributional null with group sizes from 5 to 40,
+variance ratios up to 16 and two values of \(\tau\) (24 scenarios with
+20,000 replicates each; code S1), the rejection rate at
+\(\alpha = 0.05\) ranged from 0.046 to 0.057. If a standardized
+threshold is preferred, a reference standard deviation
+\(\sigma_\text{ref}\), for example that of the control group, must be
+chosen explicitly, and \(\tau = c\,\sigma_\text{ref}\).
 
-During the preparation of this study, the authors used Claude
-(Anthropic; Claude Opus 5.5) to review the organization of the
-manuscript, draft and revise portions of the text, check mathematical
-derivations, and assist in writing the R code for the simulations and
-figures. All derivations, code, and numerical results were independently
-verified by the authors, who take full responsibility for the content.
+\subsubsection{Regression Coefficients and Generalized Linear
+Models}\label{sec-regression}
+
+For a regression coefficient \(\beta_j\), Equation (\ref{eq-wtau}) gives
+
+\begin{equation}\protect\phantomsection\label{eq-beta}{W_\tau = \frac{\hat\beta_j - \beta_{j0}}{\sqrt{\mathrm{se}(\hat\beta_j)^2 + \tau_j^2}},}\end{equation}
+
+with \(\tau_j\) in the units of \(\beta_j\), for example grams of birth
+weight per kilogram of maternal weight. For linear models, the reference
+distribution is \(t\) with the residual degrees of freedom \(\nu\)
+replaced by \(\nu(1 + \tau_j^2/\mathrm{se}(\hat\beta_j)^2)^2\), as in
+Section~\ref{sec-ttest}. For generalized linear and proportional hazards
+models, \(\tau_j\) is specified on the scale of the linear predictor and
+the reference distribution is normal; for example, treating odds ratios
+between \(1/1.1\) and \(1.1\) as negligible gives \(\delta = \log 1.1\)
+and \(\tau_j = \log(1.1)/z_{1-\alpha/2}\). For clustered or longitudinal
+data, the standard error from a model that accounts for the dependence,
+such as generalized estimating equations or a mixed model, is used in
+Equation (\ref{eq-beta}), and no effective sample size is needed.
+
+The shrinkage factor \(1/\sqrt{1 + nc^2}\) should not be applied
+directly to a regression Wald statistic. Doing so implies
+\(\tau_j = c\sqrt{n}\,\mathrm{se}(\hat\beta_j)\), and in linear
+regression
+\(\sqrt{n}\,\mathrm{se}(\hat\beta_j) \approx \sigma_\varepsilon/\{s_{x_j}(1 - R_j^2)^{1/2}\}\),
+where \(\sigma_\varepsilon\) is the residual standard deviation,
+\(s_{x_j}\) is the standard deviation of \(x_j\) in the sample, and
+\(R_j^2\) is the coefficient of determination from regressing \(x_j\) on
+the other covariates. The implied threshold then depends on the scale
+and spread of the covariate and on its correlation with the other
+covariates, that is, on the design rather than on the scientific
+question; replacing \(n\) by the residual degrees of freedom does not
+change this. For a binary covariate with proportion \(\pi_j\), it gives
+\(\tau_j = c\sigma_\varepsilon/\{\pi_j(1 - \pi_j)(1 - R_j^2)\}^{1/2}\)
+instead of \(c\sigma_\varepsilon\). Values of \(c\) chosen for
+standardized mean differences therefore do not carry over to
+unstandardized regression slopes. Section~\ref{sec-real} gives a
+numerical example.
+
+\subsubsection{Multivariate Wald Statistics}\label{sec-multivariate}
+
+For a \(k\)-dimensional estimator
+\(\hat{\boldsymbol\theta} \approx N(\boldsymbol\theta, V)\), let the
+distributional null be
+\(\boldsymbol\theta \sim N(\boldsymbol\theta_0, \Sigma_\tau)\) with a
+fixed, specified covariance matrix \(\Sigma_\tau\), for example
+\(\mathrm{diag}(\tau_1^2, \ldots, \tau_k^2)\). Then
+\(\hat{\boldsymbol\theta} \sim N(\boldsymbol\theta_0, V + \Sigma_\tau)\)
+under the null, and
+
+\begin{equation}\protect\phantomsection\label{eq-x2}{X^2_\tau = (\hat{\boldsymbol\theta} - \boldsymbol\theta_0)^\top (V + \Sigma_\tau)^{-1} (\hat{\boldsymbol\theta} - \boldsymbol\theta_0) \sim \chi^2_k}\end{equation}
+
+exactly when \(V\) is known and \(\hat{\boldsymbol\theta}\) is normal,
+and asymptotically when \(V\) is replaced by a consistent estimator; the
+p-value is the upper tail probability. As the sample size grows,
+\(V \to 0\), and the test rejects for \(\boldsymbol\theta\) outside the
+ellipsoid
+\((\boldsymbol\theta - \boldsymbol\theta_0)^\top \Sigma_\tau^{-1} (\boldsymbol\theta - \boldsymbol\theta_0) \le \chi^2_{k,1-\alpha}\),
+which plays the role of the band \(|\theta - \theta_0| \le \delta\). The
+choice \(\Sigma_\tau = nc^2\hat V\) reduces Equation (\ref{eq-x2}) to
+\(X^2/(1 + nc^2)\), where \(X^2\) is the conventional Wald statistic.
+This choice is convenient, but it assumes that the null uncertainty is
+correlated across parameters in exact proportion to the sampling
+covariance, and, as in Section~\ref{sec-regression}, it makes the null
+region depend on the scaling and correlation of the covariates. Because
+this \(\Sigma_\tau\) is estimated from the data, the \(\chi^2_k\)
+reference then holds only asymptotically, when \(n\hat V\) converges to
+a fixed matrix. We therefore recommend specifying \(\Sigma_\tau\)
+directly.
+
+\subsection{Error Rates for a Fixed Effect}\label{sec-fixed}
+
+Under the fixed-effect reading of Section~\ref{sec-model}, the
+hypothesis of practical interest is the interval null
+\(H_0^I: |d| \le \delta_s\), where
+\(\delta_s = z_{1-\alpha/2}c = \delta/\sigma\) is the threshold on the
+standardized scale. The rejection probability in Equation
+(\ref{eq-power}) increases with \(|d|\), so its maximum over \(H_0^I\)
+is attained at \(|d| = \delta_s\). Writing
+
+\begin{equation}\protect\phantomsection\label{eq-gap}{\sqrt{n}(k_n - \delta_s) = z_{1-\alpha/2}\left(\sqrt{1 + nc^2} - c\sqrt{n}\right) = \frac{z_{1-\alpha/2}}{\sqrt{1 + nc^2} + c\sqrt{n}},}\end{equation}
+
+we obtain the following properties as \(n \to \infty\) with \(c > 0\)
+fixed.
+
+\begin{enumerate}
+\def\labelenumi{(\roman{enumi})}
+\item
+  \(P(\text{reject} \mid d) \to 0\) for \(|d| < \delta_s\) and
+  \(P(\text{reject} \mid d) \to 1\) for \(|d| > \delta_s\), so the test
+  is consistent on both sides of the threshold.
+\item
+  The distance in Equation (\ref{eq-gap}) between the critical value and
+  the threshold, measured in standard errors, tends to zero at the rate
+  \(z_{1-\alpha/2}/(2c\sqrt{n})\), so that
+  \(P(\text{reject} \mid |d| = \delta_s) \to 1/2\).
+\item
+  Consequently, the test is not a level-\(\alpha\) test of \(H_0^I\).
+  For \(c = 0.1\) and \(\alpha = 0.05\), its rejection probability at
+  the boundary is 0.27, 0.34, 0.38, 0.41 and 0.49 for \(n = 200\), 500,
+  1,000, 2,000 and 100,000.
+\end{enumerate}
+
+The uncertainty-adjusted test is therefore a consistent screen for
+effects larger than \(\delta\), not a test that controls the error rate
+for every negligible effect. Under the random-effects reading, its
+marginal size \(\alpha\) is an average of Equation (\ref{eq-power}) over
+\(\mu \sim N(\mu_0, \tau^2)\). This average combines rejections for
+\(|\mu - \mu_0| < \delta\), which are errors by the practical criterion,
+with rejections for \(|\mu - \mu_0| \ge \delta\), which are correct, in
+proportions that depend on \(nc^2\) (Section~\ref{sec-sim}).
+
+Two procedures control the rejection rate at the boundary. The
+Hodges--Lehmann test of \(H_0^I\) rejects when \(|\hat d| > C_n\), where
+\(C_n\) solves \(P(|\hat d| > C_n \mid d = \delta_s) = \alpha\)
+(\citeproc{ref-hodges1954testing}{Hodges and Lehmann 1954});
+equivalently, \(n\hat d^2\) exceeds the \(1-\alpha\) quantile of the
+noncentral \(\chi^2_1\) distribution with noncentrality parameter
+\(n\delta_s^2\), and \(C_n \approx \delta_s + z_{1-\alpha}/\sqrt{n}\)
+when \(\sqrt{n}\,\delta_s\) is large. Minimum-effect tests in the
+general linear model use the same construction with noncentral \(F\)
+distributions (\citeproc{ref-murphy1999testing}{Murphy and Myors 1999}).
+The interval criterion, which requires the \((1-\alpha)\) confidence
+interval for \(d\) to lie entirely outside \([-\delta_s, \delta_s]\),
+rejects when \(|\hat d| > z_{1-\alpha/2}(1/\sqrt{n} + c)\). It combines
+two one-sided tests at level \(\alpha/2\), has rejection probability
+\(\alpha/2 + \Phi(-2\sqrt{n}\,\delta_s - z_{1-\alpha/2})\) at the
+boundary, close to \(\alpha/2\) when \(\sqrt{n}\,\delta_s\) is large,
+and is therefore conservative (\citeproc{ref-hodges1954testing}{Hodges
+and Lehmann 1954, sec. 3}); it corresponds to a second-generation
+p-value of 0 (\citeproc{ref-blume2018second}{Blume et al. 2018}).
+Because \(\sqrt{1/n + c^2} < 1/\sqrt{n} + c\) for finite \(n\) and
+\(c > 0\), the uncertainty-adjusted test rejects whenever the interval
+criterion does.
+
+Measured in standard errors, the critical values of the interval
+criterion and the Hodges--Lehmann test stay \(z_{1-\alpha/2}\) and
+approximately \(z_{1-\alpha}\) above the threshold, whereas that of the
+uncertainty-adjusted test approaches it. For \(c = 0.1\) and
+\(n = 10{,}000\), the critical values of the uncertainty-adjusted test
+and the interval criterion differ by only 0.019 on the standardized
+scale, but this is 1.86 standard errors. At
+\(d = \delta_s + h/\sqrt{n}\), the rejection probabilities converge to
+\(\Phi(h)\) for the uncertainty-adjusted test,
+\(\Phi(h - z_{1-\alpha})\) for the Hodges--Lehmann test, and
+\(\Phi(h - z_{1-\alpha/2})\) for the interval criterion. Asymptotically,
+the uncertainty-adjusted test is the Hodges--Lehmann test with its
+rejection rate at the boundary raised from \(\alpha\) to 1/2: it gains
+power for effects just above \(\delta\) at the cost of error control at
+\(\delta\). For a general estimator, the same results hold with
+\(\sqrt{n}\) replaced by \(1/\mathrm{se}\); the Hodges--Lehmann test
+then rejects when \(W^2\) exceeds the \(1-\alpha\) quantile of the
+noncentral \(\chi^2_1\) distribution with noncentrality parameter
+\(\delta^2/\mathrm{se}^2\).
 
 \section{Results}\label{sec-results}
 
 \subsection{Simulation Study}\label{sec-sim}
 
-\subsubsection{Type I Error Control}\label{type-i-error-control}
+All simulations use the one-sample z-test with normal observations and
+known \(\sigma = 1\), \(\alpha = 0.05\), and the random seed 2024, set
+before each simulation; the real data examples in Section~\ref{sec-real}
+use t or large-sample normal reference distributions. Because every
+rejection rate reported below has a closed form (Equations
+(\ref{eq-ztau}) and (\ref{eq-power})), the simulations serve as checks
+of the derivations. Simulated rates are based on 10,000 replicates per
+scenario (Monte Carlo standard error at most 0.005) unless stated
+otherwise.
 
-We evaluate the rejection rate of the uncertainty-adjusted test under
-two data-generating processes: the conventional point null
-(\(\mu = 0\)), and the distributional null from which the test is
-derived, in which the true mean is drawn from \(N(0, c^2\sigma^2)\) in
-each replicate (Table~\ref{tbl-type1}).
+\subsubsection{Point Null, Distributional Null and the
+Threshold}\label{point-null-distributional-null-and-the-threshold}
+
+Table~\ref{tbl-type1} reports rejection rates under the point null
+(\(\mu = \mu_0\)), under the distributional null, and for a fixed effect
+at the threshold, \(|\mu - \mu_0| = \delta\).
 
 \begin{table}
 
 \caption{\label{tbl-type1}Rejection rates of the uncertainty-adjusted
-test at \(\alpha = 0.05\) under the point null and the distributional
-null (10,000 simulations per scenario)}
+test at \(\alpha = 0.05\) (one-sample z-test, \(\sigma = 1\)): exact
+values, with simulated values in parentheses (10,000 replicates per
+scenario, seed 2024, Monte Carlo standard error at most 0.005).}
 
 \centering{
 
-\begin{tabular}{cccccccc}
+\centering\begingroup\fontsize{9}{11}\selectfont
+
+\begin{threeparttable}
+\begin{tabular}{rrccccc}
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Point null ($\mu = 0$)} & \multicolumn{3}{c}{Distributional null ($\mu \sim N(0, c^2\sigma^2)$)} \\
-\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-8}
-$n$ & $c=0$ & $c=0.01$ & $c=0.05$ & $c=0.1$ & $c=0.01$ & $c=0.05$ & $c=0.1$\\
+\multicolumn{2}{c}{ } & \multicolumn{1}{c}{Point null} & \multicolumn{3}{c}{Distributional null} & \multicolumn{1}{c}{Threshold} \\
+\cmidrule(l{3pt}r{3pt}){3-3} \cmidrule(l{3pt}r{3pt}){4-6} \cmidrule(l{3pt}r{3pt}){7-7}
+$n$ & $nc^2$ & $\mu = \mu_0$ & All & $|\mu - \mu_0| < \delta$ & $|\mu - \mu_0| \ge \delta$ & $|\mu - \mu_0| = \delta$\\
 \midrule
-30 & 0.054 & 0.053 & 0.045 & 0.025 & 0.049 & 0.050 & 0.048\\
-100 & 0.050 & 0.049 & 0.028 & 0.006 & 0.051 & 0.052 & 0.049\\
-500 & 0.051 & 0.046 & 0.003 & 0.000 & 0.052 & 0.054 & 0.052\\
-1000 & 0.051 & 0.041 & 0.000 & 0.000 & 0.051 & 0.047 & 0.053\\
-5000 & 0.047 & 0.018 & 0.000 & 0.000 & 0.049 & 0.052 & 0.049\\
+\addlinespace[0.3em]
+\multicolumn{7}{l}{\textbf{$c = 0.01$}}\\
+\hspace{1em}30 & 0.003 & 0.050 (0.053) & 0.050 (0.049) & 0.047 (0.046) & 0.003 (0.003) & 0.051 (0.050)\\
+\hspace{1em}100 & 0.01 & 0.049 (0.049) & 0.050 (0.051) & 0.047 (0.048) & 0.003 (0.003) & 0.053 (0.055)\\
+\hspace{1em}500 & 0.05 & 0.045 (0.046) & 0.050 (0.052) & 0.046 (0.046) & 0.004 (0.005) & 0.065 (0.063)\\
+\hspace{1em}1,000 & 0.1 & 0.040 (0.041) & 0.050 (0.051) & 0.045 (0.045) & 0.005 (0.006) & 0.079 (0.081)\\
+\hspace{1em}5,000 & 0.5 & 0.016 (0.018) & 0.050 (0.049) & 0.038 (0.036) & 0.012 (0.013) & 0.155 (0.154)\\
+\addlinespace[0.3em]
+\multicolumn{7}{l}{\textbf{$c = 0.05$}}\\
+\hspace{1em}30 & 0.075 & 0.042 (0.045) & 0.050 (0.050) & 0.046 (0.047) & 0.004 (0.004) & 0.073 (0.071)\\
+\hspace{1em}100 & 0.25 & 0.028 (0.028) & 0.050 (0.052) & 0.042 (0.044) & 0.008 (0.008) & 0.114 (0.117)\\
+\hspace{1em}500 & 1.25 & 0.003 (0.003) & 0.050 (0.054) & 0.031 (0.036) & 0.019 (0.019) & 0.227 (0.228)\\
+\hspace{1em}1,000 & 2.5 & 0.000 (0.000) & 0.050 (0.047) & 0.025 (0.024) & 0.025 (0.023) & 0.285 (0.288)\\
+\hspace{1em}5,000 & 12.5 & 0.000 (0.000) & 0.050 (0.052) & 0.013 (0.013) & 0.037 (0.039) & 0.393 (0.390)\\
+\addlinespace[0.3em]
+\multicolumn{7}{l}{\textbf{$c = 0.1$}}\\
+\hspace{1em}30 & 0.3 & 0.025 (0.025) & 0.050 (0.048) & 0.041 (0.040) & 0.009 (0.008) & 0.123 (0.120)\\
+\hspace{1em}100 & 1 & 0.006 (0.006) & 0.050 (0.049) & 0.033 (0.034) & 0.017 (0.015) & 0.208 (0.209)\\
+\hspace{1em}500 & 5 & 0.000 (0.000) & 0.050 (0.052) & 0.019 (0.019) & 0.031 (0.033) & 0.338 (0.343)\\
+\hspace{1em}1,000 & 10 & 0.000 (0.000) & 0.050 (0.053) & 0.014 (0.014) & 0.036 (0.039) & 0.381 (0.378)\\
+\hspace{1em}5,000 & 50 & 0.000 (0.000) & 0.050 (0.049) & 0.007 (0.006) & 0.043 (0.043) & 0.445 (0.451)\\
 \bottomrule
 \end{tabular}
+\begin{tablenotes}
+\item \textit{Note:} 
+\item Point null: $\mu = \mu_0$. Distributional null: $\mu \sim N(\mu_0, c^2\sigma^2)$; its rejections are split by whether the drawn mean satisfies $|\mu - \mu_0| < \delta$ (negligible effect) or $|\mu - \mu_0| \ge \delta$, and the two columns sum to the overall rate. Threshold: fixed effect with $|\mu - \mu_0| = \delta$, where $\delta = z_{0.975}\,c\sigma$.
+\end{tablenotes}
+\end{threeparttable}
+\endgroup{}
 
 }
 
 \end{table}%
 
-Under the distributional null, the rejection rate is close to the
-nominal 0.05 for every combination of \(n\) and \(c\) (range
-0.047--0.054), as expected from the derivation. Under the point null,
-the rejection rate is at or below \(\alpha\) (up to Monte Carlo error,
-SE \(\approx 0.002\)) and decreases with both \(n\) and \(c\); for
-example, it is 0.003 at \(n = 500\) and \(c = 0.05\). The test therefore
-controls the Type I error rate at or below \(\alpha\) and is
-conservative under the point null. This conservativeness is intended:
-when the true effect is exactly zero or negligible, the method should
-rarely declare significance, and the protection grows with the sample
-size. When \(c = 0\), the method reduces to the traditional z-test.
+Under the point null, the rejection rate equals \(\alpha_c(n)\) in
+Equation (\ref{eq-alphac}); it is below \(\alpha\) and decreases with
+\(nc^2\). Under the distributional null, it equals \(\alpha\) for every
+\(n\) and \(c\). The share of these rejections that arise from drawn
+means with \(|\mu - \mu_0| \ge \delta\), which are correct rejections by
+the practical criterion, increases with \(nc^2\): it is 0.16 at
+\(nc^2 = 0.25\) (\(c = 0.05\), \(n = 100\)) and 0.72 at \(nc^2 = 10\)
+(\(c = 0.1\), \(n = 1{,}000\)), where rejections of negligible effects
+occur at a rate of 0.014. For a fixed effect at the threshold, the
+rejection rate increases with \(nc^2\) toward 0.5, as derived in
+Section~\ref{sec-fixed}. The simulated rates differ from the exact
+values by at most 0.006, which is consistent with Monte Carlo error.
 
-\subsubsection{Power Analysis}\label{power-analysis}
+\subsubsection{Power}\label{power}
 
-We compare the power of our method against traditional testing across
-effect sizes (Figure~\ref{fig-power}).
+Figure~\ref{fig-power} shows the power of the uncertainty-adjusted test
+as a function of \(n\) for true effects \(d = 0.1\), 0.2, 0.3 and 0.5.
 
 \begin{figure}[H]
 
@@ -634,228 +932,333 @@ effect sizes (Figure~\ref{fig-power}).
 
 }
 
-\caption{\label{fig-power}Power curves comparing traditional p-value and
-uncertainty-adjusted \(p_{c\sigma}\) for various effect sizes}
+\caption{\label{fig-power}Power of the uncertainty-adjusted test for
+true effects \(d\) = 0.1, 0.2, 0.3 and 0.5 (one-sample z-test,
+\(\sigma = 1\), \(\alpha = 0.05\)). Lines are exact values; points are
+simulated (5,000 replicates, seed 2024). \(c = 0\) is the conventional
+test, and the dashed line marks a power of 0.8.}
 
 \end{figure}%
 
-Key observations:
+For \(c = 0.1\) (\(\delta_s = 0.196\)), the power for \(d = 0.1\) does
+not exceed 0.050 and tends to zero, the power for \(d = 0.2\) increases
+slowly toward one, and the power for \(d = 0.3\) and 0.5 approaches one,
+more slowly than for the conventional test. For \(c = 0.05\)
+(\(\delta_s = 0.098\)), \(d = 0.1\) lies just above the threshold, and
+its power increases slowly with \(n\). These patterns illustrate
+property (i) of Section~\ref{sec-fixed}.
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  For small effect sizes (\(d = 0.1\)), the uncertainty-adjusted method
-  appropriately reduces power, preventing trivially small effects from
-  achieving significance with large samples.
-\item
-  For effects well above the asymptotic threshold \(1.96c\) (e.g.,
-  \(d = 0.3\) or \(0.5\) with \(c \le 0.1\)), power approaches 1 as
-  \(n\) increases, although more slowly than for the traditional test.
-  For \(d = 0.2\) and \(c = 0.1\), the effect lies only slightly above
-  \(1.96c = 0.196\), so power increases slowly.
-\item
-  The choice of \(c\) determines the effect size threshold: effects
-  smaller than \(\approx 1.96c\) will never achieve significance
-  regardless of sample size.
-\end{enumerate}
+\subsubsection{Comparison with Minimum-Effect and Equivalence
+Tests}\label{sec-compare}
 
-\subsection{Real Data Application}\label{sec-real}
-
-We demonstrate our method using the birthweight dataset from the MASS R
-package (\citeproc{ref-venables2002mass}{Venables and Ripley 2002}),
-originally described by Hosmer and Lemeshow
-(\citeproc{ref-hosmer1989applied}{1989}), which contains data on 189
-births at Baystate Medical Center, Springfield, MA during 1986. We
-examine whether maternal smoking is associated with infant birth
-weight---a well-established relationship in epidemiology
-(Table~\ref{tbl-birthwt}).
+Table~\ref{tbl-fixed} compares the uncertainty-adjusted test
+(\(c = 0.1\), so that \(\delta_s = 0.196\)), the Hodges--Lehmann test,
+and the interval criterion for fixed effects between \(0.5\delta_s\) and
+\(1.5\delta_s\), and Figure~\ref{fig-comparison} shows the full
+rejection curves together with those of the conventional test and the
+rate at which TOST establishes equivalence.
 
 \begin{table}
 
-\caption{\label{tbl-birthwt}Effect of maternal smoking on birth weight:
-Comparison of methods}
+\caption{\label{tbl-fixed}Rejection rates for fixed effects near the
+threshold (\(c = 0.1\), \(\delta_s = z_{0.975}c = 0.196\),
+\(\alpha = 0.05\); one-sample z-test, \(\sigma = 1\)): exact values,
+with simulated values in parentheses (10,000 replicates, seed 2024).}
 
 \centering{
 
+\centering\begingroup\fontsize{9}{11}\selectfont
+
 \begin{threeparttable}
-\begin{tabular}{llcl}
+\begin{tabular}{llccccc}
 \toprule
-Method & Null hypothesis & p-value & $H_0$ at $\alpha = 0.05$\\
+\multicolumn{2}{c}{ } & \multicolumn{5}{c}{True effect $|d|$} \\
+\cmidrule(l{3pt}r{3pt}){3-7}
+$n$ & Procedure & $0.5\delta_s$ & $0.9\delta_s$ & $\delta_s$ & $1.1\delta_s$ & $1.5\delta_s$\\
 \midrule
-\addlinespace[0.3em]
-\multicolumn{4}{l}{\textbf{Tests of difference}}\\
-\hspace{1em}Traditional t-test & $\Delta = 0$ & 0.0087 & Rejected\\
-\hspace{1em}Uncertainty-adjusted ($c = 0.1$) & $\Delta \sim N(0, c^2\sigma^2)$ & 0.0288 & Rejected\\
-\hspace{1em}Uncertainty-adjusted ($c = 0.2$) & $\Delta \sim N(0, c^2\sigma^2)$ & 0.1146 & Not rejected\\
-\hspace{1em}Uncertainty-adjusted ($c = 0.3$) & $\Delta \sim N(0, c^2\sigma^2)$ & 0.2394 & Not rejected\\
-\addlinespace[0.3em]
-\multicolumn{4}{l}{\textbf{Test of equivalence}}\\
-\hspace{1em}TOST ($\delta = 0.2\sigma$) & $|\Delta| \ge \delta$ & 0.9042 & Not rejected\\
+ & Uncertainty-adjusted & 0.022 (0.021) & 0.184 (0.178) & 0.267 (0.261) & 0.365 (0.361) & 0.777 (0.779)\\
+
+ & Hodges--Lehmann & 0.001 (0.001) & 0.027 (0.027) & 0.050 (0.047) & 0.086 (0.086) & 0.398 (0.399)\\
+
+\multirow[t]{-3}{*}{\raggedright\arraybackslash 200} & Interval criterion & 0.000 (0.001) & 0.013 (0.013) & 0.025 (0.025) & 0.046 (0.043) & 0.283 (0.279)\\
+\cmidrule{1-7}
+ & Uncertainty-adjusted & 0.000 (0.000) & 0.137 (0.137) & 0.414 (0.417) & 0.745 (0.750) & 1.000 (1.000)\\
+
+ & Hodges--Lehmann & 0.000 (0.000) & 0.006 (0.006) & 0.050 (0.050) & 0.221 (0.223) & 0.997 (0.997)\\
+
+\multirow[t]{-3}{*}{\raggedright\arraybackslash 2,000} & Interval criterion & 0.000 (0.000) & 0.002 (0.002) & 0.025 (0.025) & 0.139 (0.140) & 0.992 (0.993)\\
+\cmidrule{1-7}
+ & Uncertainty-adjusted & 0.000 (0.000) & 0.002 (0.002) & 0.472 (0.474) & 0.997 (0.997) & 1.000 (1.000)\\
+
+ & Hodges--Lehmann & 0.000 (0.000) & 0.000 (0.000) & 0.050 (0.046) & 0.870 (0.872) & 1.000 (1.000)\\
+
+\multirow[t]{-3}{*}{\raggedright\arraybackslash 20,000} & Interval criterion & 0.000 (0.000) & 0.000 (0.000) & 0.025 (0.025) & 0.792 (0.789) & 1.000 (1.000)\\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}
 \item \textit{Note:} 
-\item $\Delta$, true mean difference (non-smokers minus smokers); $\sigma$, pooled SD. TOST reverses the roles of the hypotheses: its null hypothesis is non-equivalence, so a small p-value supports equivalence. A large TOST p-value means that equivalence could not be established, not that a difference was shown.
+\item Uncertainty-adjusted: $|\hat d| > z_{0.975}\sqrt{1/n + c^2}$. Hodges--Lehmann: $|\hat d| > C_n$, with rejection rate $\alpha$ at $|d| = \delta_s$. Interval criterion: 95\% confidence interval entirely outside $[-\delta_s, \delta_s]$.
 \end{tablenotes}
 \end{threeparttable}
+\endgroup{}
 
 }
 
 \end{table}%
-
-In this dataset, non-smoking mothers (\(n = 115\)) had a mean infant
-birth weight of 3056 g (SD 753 g), and smoking mothers (\(n = 74\)) had
-a mean of 2772 g (SD 660 g). The mean difference was 284 g (pooled SD
-718 g), corresponding to Cohen's \(d = 0.395\) and \(t = 2.65\).
-
-\textbf{Interpretation:} The traditional t-test yields a statistically
-significant result (\(p = 0.009\)), indicating that infants of
-non-smoking mothers weigh more than those of smoking mothers. The
-observed effect size (\(d = 0.395\)) corresponds to a difference of
-approximately 284 g. Because the sample is modest (effective sample size
-\(n_1 n_2/(n_1+n_2) \approx 45\)), the finite-sample MDE is considerably
-larger than its asymptotic floor \(1.96c\). With \(c = 0.1\)
-(\(\mathrm{MDE} \approx 0.352\)), significance is maintained
-(\(p_{c\sigma} = 0.029\)). With \(c = 0.2\)
-(\(\mathrm{MDE} \approx 0.489\)), the observed effect falls below the
-threshold and the result is no longer significant
-(\(p_{c\sigma} = 0.115\)); the same holds for \(c = 0.3\)
-(\(\mathrm{MDE} \approx 0.657\), \(p_{c\sigma} = 0.239\)). The TOST
-p-value (0.904) answers a different question: it indicates that
-equivalence within \(\pm 0.2\sigma\) could not be established, which is
-why it is reported separately in Table~\ref{tbl-birthwt}. This example
-illustrates how the choice of \(c\) encodes the researcher's judgment
-about clinically meaningful effect sizes, and that in small samples the
-evidence required for significance is stricter than the asymptotic
-threshold alone suggests.
-
-\subsection{Comparison with Equivalence Testing}\label{sec-tost}
-
-TOST and the proposed test both replace the point null with a region of
-practically negligible effects, but they ask opposite questions. TOST
-takes non-equivalence (\(|\Delta| \ge \delta\)) as the null hypothesis
-and seeks evidence that the effect is small, whereas the
-uncertainty-adjusted test takes a negligible effect as the null
-hypothesis and seeks evidence that the effect is large enough to matter.
-To compare them on a common scale, we set \(\delta = 0.2\) and
-\(c = 0.1\), so that the asymptotic threshold \(1.96c \approx 0.196\)
-matches the equivalence bound. Figure~\ref{fig-comparison-tost} shows,
-for two-sample comparisons with equal allocation, the rejection rate of
-the traditional test, the rejection rate of the uncertainty-adjusted
-test, and the rate at which TOST establishes equivalence, for total
-sample sizes of 200 and 2,000 (3,000 replicates per scenario).
 
 \begin{figure}[H]
 
 \centering{
 
-\pandocbounded{\includegraphics[keepaspectratio]{redefinenullhypothesis_stats_files/figure-pdf/fig-comparison-tost-1.pdf}}
+\pandocbounded{\includegraphics[keepaspectratio]{redefinenullhypothesis_stats_files/figure-pdf/fig-comparison-1.pdf}}
 
 }
 
-\caption{\label{fig-comparison-tost}Traditional test,
-uncertainty-adjusted test (\(c = 0.1\)), and TOST equivalence
-(\(\delta = 0.2\)) across true effect sizes for total sample sizes of
-200 and 2,000. Dotted lines mark the finite-sample MDE of the
-uncertainty-adjusted test; dashed lines mark the asymptotic threshold
-\(1.96c\).}
+\caption{\label{fig-comparison}Rejection rates as a function of the true
+standardized effect \(d\) for \(n\) = 200, 2,000 and 20,000 (exact
+values). The uncertainty-adjusted test uses \(c = 0.1\); the
+Hodges--Lehmann test, the interval criterion and TOST use the threshold
+\(\delta_s = z_{0.975}c = 0.196\) (dashed vertical line). For TOST, the
+rate is that of establishing equivalence. The dotted horizontal line
+marks \(\alpha = 0.05\).}
 
 \end{figure}%
 
-With \(n = 200\), the half-width of the 90\% confidence interval for the
-mean difference (about 0.23 SD) exceeds the equivalence bound, so TOST
-almost never establishes equivalence, even when the true effect is zero.
-The uncertainty-adjusted test rejects only for effects well above the
-bound, reaching about 50\% power near its finite-sample MDE (0.339).
-Neither method supports a firm conclusion for effects between zero and
-about 0.3, which reflects the limited information in a sample of this
-size.
+At the threshold, the rejection rate is 0.05 for the Hodges--Lehmann
+test at every \(n\), close to 0.025 for the interval criterion, and
+0.267, 0.414 and 0.472 for the uncertainty-adjusted test at \(n = 200\),
+2,000 and 20,000. Just inside the band, at \(0.9\delta_s\) and
+\(n = 2{,}000\), the uncertainty-adjusted test rejects with probability
+0.137, compared with 0.006 for the Hodges--Lehmann test. In exchange, it
+has more power just outside the band: at \(1.1\delta_s\) and
+\(n = 2{,}000\), its rejection rate is 0.745, compared with 0.221 for
+the Hodges--Lehmann test and 0.139 for the interval criterion. As \(n\)
+grows, the three procedures converge to the same step function away from
+the threshold; at \(\delta_s\) itself their rejection rates converge to
+1/2, \(\alpha\) and \(\alpha/2\), and the differences are confined to a
+neighborhood of the threshold whose width is proportional to
+\(1/\sqrt{n}\) (Figure~\ref{fig-comparison}). The conventional test
+rejects for most effects inside the band once \(n\) is large, whereas
+TOST establishes equivalence only for effects well inside the band and
+only when \(n\) is large enough for the 90\% confidence interval to fit
+within \(\pm\delta_s\). The simulated rates in Table~\ref{tbl-fixed}
+differ from the exact values by at most 0.006.
 
-With \(n = 2{,}000\), the three procedures divide the effect-size axis
-into distinct regions. For true effects near zero, TOST establishes
-equivalence with high probability (1.00 at \(d = 0\)). For effects
-between roughly 0.1 and 0.2, the traditional test rejects frequently
-(0.88 at \(d = 0.14\)), whereas the uncertainty-adjusted test rarely
-does (0.05); these differences are statistically detectable but fall
-below the threshold of practical importance. For effects of about 0.3 or
-larger, the uncertainty-adjusted test rejects with high probability
-(0.97 at \(d = 0.3\)).
+\subsection{Real Data Examples}\label{sec-real}
 
-The uncertainty-adjusted test therefore behaves like a one-step
-minimum-effect test. Its threshold, \(z_{1-\alpha/2}\sqrt{1/n + c^2}\),
-combines sampling error and null uncertainty in quadrature, whereas the
-interval criterion combines them additively (Section~\ref{sec-ci}). It
-does not replace TOST: when the goal is to show that an effect is
-negligible, an equivalence test is still required, and the two
-procedures can be reported together.
+We set the threshold for a negligible difference in mean birth weight at
+\(\delta = 100\) g, so that \(\tau = \delta/z_{0.975} = 51\) g. A single
+minimal important difference for mean birth weight is difficult to
+define, because the clinical consequences of a shift in the mean depend
+on the baseline distribution (\citeproc{ref-peacock2021minimal}{Peacock
+et al. 2021}); 100 g has been used as the target difference in sample
+size calculations for perinatal trials
+(\citeproc{ref-christian2003effects}{Christian et al. 2003}), and we use
+it for illustration. Table~\ref{tbl-birthwt} also reports \(\delta^*\),
+the largest threshold at which each result remains significant
+(Section~\ref{sec-threshold}), so that readers with another threshold
+can draw their own conclusions.
 
-\section{Practical Guidelines}\label{sec-guidelines}
+\textbf{Small sample.} The birth weight data of Hosmer and Lemeshow
+(\citeproc{ref-hosmer1989applied}{Hosmer and Lemeshow 1989}),
+distributed with the R package MASS
+(\citeproc{ref-venables2002mass}{Venables and Ripley 2002}), contain 189
+births at Baystate Medical Center, Springfield, MA, in 1986. Infants of
+the 74 smoking mothers weighed on average 284 g less than those of the
+115 non-smoking mothers (95\% CI 73 to 495 g; two-sample t-test with
+pooled SD 718 g, \(p = 0.009\)). This unadjusted difference is an
+association. In a linear regression adjusting for maternal age, weight
+at the last menstrual period, race, history of premature labor, and
+history of hypertension, the smoking coefficient was \(-341\) g (95\% CI
+\(-557\) to \(-125\) g, \(p = 0.002\)); its interpretation as the effect
+of smoking requires the usual assumption of no unmeasured confounding.
 
-\subsection{\texorpdfstring{Choosing the Uncertainty Parameter
-\(c\)}{Choosing the Uncertainty Parameter c}}\label{choosing-the-uncertainty-parameter-c}
+With \(\delta = 100\) g, the uncertainty-adjusted test in Equation
+(\ref{eq-wtau}) gives \(p_\tau = 0.017\) for the unadjusted difference.
+Its critical difference is
+\(t_{0.975,\nu_\tau}\sqrt{\mathrm{se}^2 + \tau^2} = 1.97 \times \sqrt{107^2 + 51^2} = 233\)
+g, which the observed difference of 284 g exceeds. For the adjusted
+coefficient, \(p_\tau = 0.005\). With an estimated standard error, we
+compute the Hodges--Lehmann p-value as
+\(F_\nu\{(\delta - |\hat\theta|)/\mathrm{se}\} + F_\nu\{(-\delta - |\hat\theta|)/\mathrm{se}\}\),
+where \(F_\nu\) is the t distribution function with the residual degrees
+of freedom; because \((\hat\theta - \delta)/\mathrm{se}\) has this
+distribution when the true effect equals \(\delta\), the rejection rate
+at the boundary is close to \(\alpha\) (code S1). The Hodges--Lehmann
+test gives \(p = 0.044\) and \(p = 0.014\), and TOST does not establish
+equivalence (\(p = 0.956\) and \(0.986\)). The unadjusted difference
+remains significant for thresholds up to \(\delta^* = 190\) g under the
+uncertainty-adjusted test but only up to 107 g under the Hodges--Lehmann
+test, which reflects the trade-off described in Section~\ref{sec-fixed}.
 
-The choice of \(c\) should be guided by the minimum
-clinically/practically important difference (MCID).
-Table~\ref{tbl-guidelines} lists suggested values of \(c\) for several
-minimum important effect sizes, together with the corresponding
-asymptotic MDE.
+Specifying \(\tau\) in grams gives the same threshold in both analyses.
+With \(c = 0.1\), Equation (\ref{eq-tcsp}), which uses
+\(n_\text{eff} = 45.0\), implies \(\tau = c\sigma = 72\) g for the
+two-sample t-test, whereas applying the factor \(1/\sqrt{1 + nc^2}\)
+with \(n = 189\) to the Wald statistic of the adjusted regression
+implies \(\tau = c\sqrt{n}\,\mathrm{se}(\hat\beta) = 150\) g, although
+both analyses address the same question (Section~\ref{sec-regression}).
+
+\textbf{Large sample.} The 2023 US natality public-use file contains
+3,605,081 births (\citeproc{ref-nchs2024natality}{National Center for
+Health Statistics 2024}). We analyzed the 3,475,959 singleton births
+with recorded birth weight and smoking status, using normal reference
+distributions and unequal-variance standard errors. The three
+comparisons in Table~\ref{tbl-birthwt} all have conventional p-values
+below \(10^{-300}\). With \(\delta = 100\) g, the uncertainty-adjusted
+test separates them. Infants of smokers weighed on average 226.6 g less
+than infants of non-smokers (\(p_\tau < 0.001\)). Infants born on
+weekends weighed 36.8 g less than those born on weekdays; this
+difference is not significant (\(p_\tau = 0.470\)), and TOST shows that
+it lies within \(\pm 100\) g (\(p < 0.001\)). Boys weighed 112.1 g more
+than girls, just above \(\delta\): \(p_\tau = 0.028\), whereas the
+Hodges--Lehmann test gives \(p < 0.001\) because the estimate exceeds
+\(\delta\) by 20 standard errors. This illustrates the large-sample
+behavior of Equation (\ref{eq-wtau}): when the standard error is
+negligible, \(p_\tau \approx 2\{1 - \Phi(|\hat\theta|/\tau)\}\) depends
+on the size of the estimate relative to \(\tau\) but no longer on its
+precision, and the uncertainty-adjusted test acts as a cutoff on the
+point estimate. Showing that an effect exceeds \(\delta\) requires the
+Hodges--Lehmann test or the confidence interval.
 
 \begin{table}
 
-\caption{\label{tbl-guidelines}Recommended uncertainty parameter \(c\)
-based on minimum important effect size. The Example column gives
-illustrative examples only.}
+\caption{\label{tbl-birthwt}Differences in mean birth weight (g) in the
+small-sample and large-sample examples, with tests based on the
+threshold \(\delta = 100\) g (\(\tau = 51\) g).}
 
 \centering{
 
-\begin{tabular}{cccl}
+\centering\begingroup\fontsize{9}{11}\selectfont
+
+\begin{threeparttable}
+\begin{tabular}{llcccccc}
 \toprule
-Minimum important effect ($d$) & $c$ & MDE ($n \to \infty$) & Example\\
+\multicolumn{2}{c}{ } & \multicolumn{4}{c}{p-value} & \multicolumn{2}{c}{$\delta^*$ (g)} \\
+\cmidrule(l{3pt}r{3pt}){3-6} \cmidrule(l{3pt}r{3pt}){7-8}
+Comparison & Estimate (95\% CI) & Conventional & $p_\tau$ & $p_\mathrm{HL}$ & $p_\mathrm{TOST}$ & $p_\tau$ & $p_\mathrm{HL}$\\
 \midrule
-0.02 & 0.010 & 0.020 & Large epidemiological studies\\
-0.05 & 0.025 & 0.049 & Biomarker studies\\
-0.10 & 0.050 & 0.098 & Standard clinical trials\\
-0.20 & 0.100 & 0.196 & Behavioral interventions\\
-0.30 & 0.150 & 0.294 & Strong treatment effects\\
+\addlinespace[0.3em]
+\multicolumn{8}{l}{\textbf{Birth weight data (n = 189)}}\\
+\hspace{1em}Smoking, unadjusted & $-$284 ($-$495 to $-$73) & 0.009 & 0.017 & 0.044 & 0.956 & 190 & 107\\
+\hspace{1em}Smoking, adjusted & $-$341 ($-$557 to $-$125) & 0.002 & 0.005 & 0.014 & 0.986 & 265 & 160\\
+\addlinespace[0.3em]
+\multicolumn{8}{l}{\textbf{US natality 2023 (n = 3,475,959)}}\\
+\hspace{1em}Smoking & $-$226.6 ($-$230.3 to $-$222.9) & $<$0.001 & $<$0.001 & $<$0.001 & 1.000 & 227 & 224\\
+\hspace{1em}Weekend birth & $-$36.8 ($-$38.3 to $-$35.4) & $<$0.001 & 0.470 & 1.000 & $<$0.001 & 37 & 36\\
+\hspace{1em}Male infant & 112.1 (110.9 to 113.2) & $<$0.001 & 0.028 & $<$0.001 & 1.000 & 112 & 111\\
 \bottomrule
 \end{tabular}
+\begin{tablenotes}
+\item \textit{Note:} 
+\item Differences: smokers minus non-smokers, weekend minus weekday births, and boys minus girls. Adjusted: linear regression on smoking, maternal age, weight at the last menstrual period, race, history of premature labor, and history of hypertension. $p_\tau$, uncertainty-adjusted test; $p_\mathrm{HL}$, Hodges--Lehmann test of $|\Delta| \le \delta$; $p_\mathrm{TOST}$, two one-sided tests of $|\Delta| \ge \delta$, for which a small value supports equivalence; $\delta^*$, largest threshold at which the uncertainty-adjusted or Hodges--Lehmann test rejects. Birth weight data: t reference distributions (Satterthwaite degrees of freedom for $p_\tau$, t distribution for $p_\mathrm{HL}$, see text); natality data: normal reference distributions with unequal-variance standard errors. CI, confidence interval.
+\end{tablenotes}
+\end{threeparttable}
+\endgroup{}
 
 }
 
 \end{table}%
 
-\textbf{Rule of thumb:} Set \(c\) slightly below half the minimum
-important effect size. This ensures that effects below your threshold
-cannot achieve significance regardless of sample size, while effects
-above it can be detected with adequate power.
+\section{Practical Guidelines}\label{sec-guidelines}
+
+\subsection{Specifying the Threshold}\label{sec-threshold}
+
+The method requires a threshold \(\delta\), the largest effect regarded
+as negligible, stated in the units of the parameter. It should be set
+before the data are analyzed and from considerations that do not depend
+on the observed estimate, such as minimal clinically important
+differences, target differences used in earlier sample size
+calculations, effects that would change a decision, or the precision
+that the available resources allow; Lakens et al.~discuss these sources
+for the smallest effect size of interest
+(\citeproc{ref-lakens2018equivalence}{Lakens et al. 2018}). Given
+\(\delta\), set
+
+\begin{equation}\protect\phantomsection\label{eq-tau}{\tau = \frac{\delta}{z_{1-\alpha/2}},}\end{equation}
+
+so that the large-sample critical effect size equals \(\delta\); for
+\(\alpha = 0.05\), \(\tau = 0.51\delta\). When the threshold is stated
+in standard deviation units, \(c = \delta_s/z_{1-\alpha/2}\). Because
+the conclusion can change with \(\delta\), we suggest reporting
+\(\delta^*\), the largest threshold at which the result remains
+significant. For a normal reference distribution, \(p_\tau < \alpha\) is
+equivalent to \(\delta < \delta^*\), where
+
+\begin{equation}\protect\phantomsection\label{eq-dstar}{\delta^* = \sqrt{(\hat\theta - \theta_0)^2 - z_{1-\alpha/2}^2\,\mathrm{se}^2},}\end{equation}
+
+which is defined when the conventional test rejects; a reader with a
+threshold below \(\delta^*\) reaches the same conclusion. A significant
+\(p_\tau\) means that the estimate exceeds the critical effect size. It
+does not establish that the true effect exceeds \(\delta\)
+(Section~\ref{sec-fixed}), and it is not a judgment of clinical
+importance, which depends on \(\delta\) and on the context.
+
+\subsection{Choosing a Procedure}\label{sec-choose}
+
+The procedures in Figure~\ref{fig-comparison} answer different
+questions, and the choice should follow the question and the
+consequences of each error.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  To claim that an effect is large enough to matter while controlling,
+  at level \(\alpha\), the probability of making this claim for an
+  effect at or below \(\delta\), the Hodges--Lehmann test, or a
+  minimum-effect test in the general linear model, should be used.
+\item
+  To claim that an effect is negligible, an equivalence test such as
+  TOST should be used.
+\item
+  The uncertainty-adjusted test suits screening in large samples when a
+  negligible effect declared significant and a relevant effect missed
+  are of similar concern, for example when many outcomes in a large
+  database are examined. It reduces to the conventional test when
+  \(\tau = 0\), requires only an estimate and its standard error, or the
+  conventional p-value and the equivalent significance level (Equation
+  (\ref{eq-alphac}) for a normal reference distribution;
+  Section~\ref{sec-general} and Section~\ref{sec-ttest} otherwise), and
+  in large samples classifies effects by whether the estimate exceeds
+  \(\delta\). It has more power than the Hodges--Lehmann test for
+  effects just above \(\delta\) (Table~\ref{tbl-fixed}), and its
+  rejection rate for effects at \(\delta\) is up to 0.5.
+\end{enumerate}
+
+In all cases, the estimate and its confidence interval should be
+reported, and the interval can be compared with \(\pm\delta\) directly.
 
 \subsection{Sample Size Calculation}\label{sec-samplesize}
 
-Under the alternative, the estimated standardized effect is
-approximately \(N(d, 1/n)\), so its standard deviation is
-\(\sqrt{1/n}\); the null uncertainty \(c\) enters only the rejection
-threshold \(z_{1-\alpha/2}\sqrt{1/n + c^2}\). Ignoring the probability
-of rejection in the opposite tail, the required sample size for power
-\(1-\beta\) satisfies
+For power \(1 - \beta \ge 0.5\) at a true standardized effect
+\(d > z_{1-\alpha/2}c\), setting \(\mathrm{MDE}_{1-\beta}(n)\) in
+Equation (\ref{eq-mde}) equal to \(d\) gives
 
-\[d = z_{1-\alpha/2}\sqrt{\frac{1}{n} + c^2} + z_{1-\beta}\sqrt{\frac{1}{n}}.\]
+\[d = z_{1-\alpha/2}\sqrt{\frac{1}{n} + c^2} + \frac{z_{1-\beta}}{\sqrt{n}}.\]
 
-Writing \(s = 1/\sqrt{n}\) and \(A = z_{1-\alpha/2}^2 - z_{1-\beta}^2\)
-(positive whenever \(z_{1-\alpha/2} > z_{1-\beta}\), e.g.,
-\(\alpha = 0.05\) and power 0.8), squaring
-\(d - z_{1-\beta}s = z_{1-\alpha/2}\sqrt{s^2 + c^2}\) gives
-\(A s^2 + 2 d z_{1-\beta} s - (d^2 - z_{1-\alpha/2}^2 c^2) = 0\), whose
-positive root is
+Writing \(s = 1/\sqrt{n}\), the right-hand side increases with \(s\)
+from \(z_{1-\alpha/2}c\) at \(s = 0\), so a unique solution exists
+whenever \(d > z_{1-\alpha/2}c\). Squaring
+\(d - z_{1-\beta}s = z_{1-\alpha/2}\sqrt{s^2 + c^2}\) gives a quadratic
+equation in \(s\) with leading coefficient
+\(A = z_{1-\alpha/2}^2 - z_{1-\beta}^2\), and rationalizing its root
+removes \(A\) from the denominator:
 
-\[s = \frac{-d z_{1-\beta} + \sqrt{d^2 z_{1-\beta}^2 + A\,(d^2 - z_{1-\alpha/2}^2 c^2)}}{A}, \qquad n_{c\sigma} = \frac{1}{s^2}.\]
+\begin{equation}\protect\phantomsection\label{eq-n}{n_{c\sigma} = \left\{\frac{z_{1-\beta}\,d + z_{1-\alpha/2}\sqrt{d^2 - \left(z_{1-\alpha/2}^2 - z_{1-\beta}^2\right)c^2}}{d^2 - z_{1-\alpha/2}^2\,c^2}\right\}^2.}\end{equation}
 
-When \(c = 0\), this reduces to the traditional formula
-\(n = \left((z_{1-\alpha/2} + z_{1-\beta})/d\right)^2\). If
-\(d \leq z_{1-\alpha/2}\,c\), no finite sample size can achieve the
-desired power---the target effect does not exceed the asymptotic minimum
-detectable effect. Figure~\ref{fig-samplesize} shows the required sample
-size for several values of \(c\).
+This expression holds for any target power from 0.5 to below 1,
+including \(A \le 0\), that is, power of at least \(1 - \alpha/2\). When
+\(c = 0\), it reduces to the conventional formula
+\(n = \{(z_{1-\alpha/2} + z_{1-\beta})/d\}^2\). If
+\(d \le z_{1-\alpha/2}c\), no finite sample size achieves the desired
+power, because the target effect does not exceed the large-sample
+critical effect size. Because Equation (\ref{eq-n}) ignores the opposite
+tail, the achieved power exceeds \(1 - \beta\) by at most
+\(\Phi(-2z_{1-\alpha/2} - z_{1-\beta})\) (Section~\ref{sec-mde}). For a
+two-sample comparison with total sample size \(n\) and allocation
+fractions \(r\) and \(1 - r\), the formula applies with \(d\) and \(c\)
+multiplied by \(\sqrt{r(1-r)}\). Figure~\ref{fig-samplesize} shows the
+required sample size for several values of \(c\).
 
 \begin{figure}[H]
 
@@ -865,154 +1268,166 @@ size for several values of \(c\).
 
 }
 
-\caption{\label{fig-samplesize}Required sample size with uncertainty
-adjustment (\(\alpha = 0.05\), power = 0.8)}
+\caption{\label{fig-samplesize}Required sample size for a power of 0.8
+at \(\alpha = 0.05\) for several values of \(c\). Each curve rises
+steeply as \(d\) approaches \(z_{0.975}c\).}
 
 \end{figure}%
 
 \section{Discussion}\label{sec-discussion}
 
-\subsection{Relation to Bayesian
-Approaches}\label{relation-to-bayesian-approaches}
+\subsection{Interpretation of the Distributional
+Null}\label{sec-interpret}
 
-The variance \(\sigma^2/n + \tau^2\) underlying \(z_\tau\) is the
-variance of the prior predictive distribution of \(\bar{X}\) when
-\(\mu \sim N(\mu_0, \tau^2)\), and \(p_{c\sigma}\) is formally a prior
-predictive p-value in the sense of Box
-(\citeproc{ref-box1980sampling}{Box 1980}). The proposed test is
-therefore identical in form to a Bayesian model check of a normal prior.
-The two differ in interpretation and purpose. In the Bayesian setting,
-\(\tau\) expresses prior belief about the parameter, the prior is
-combined with the likelihood to form a posterior, and inference is based
-on that posterior. In our framework, \(\tau\) is not a statement of
-belief about where the parameter lies; it specifies how far from
-\(\mu_0\) an effect may lie and still be regarded as practically
-negligible, and it is chosen on substantive grounds
-(Section~\ref{sec-guidelines}) rather than elicited as a prior. No
-posterior is computed, and the resulting p-value is used in the usual
-frequentist way, as a tail probability compared with a fixed threshold.
-This view also clarifies the link to Lindley's paradox
-(\citeproc{ref-lindley1957statistical}{Lindley 1957}): once
-\(\tau > 0\), the test statistic for a fixed observed effect size
-converges to \(d/c\) rather than growing without bound as \(n\)
-increases, which removes the large-sample conflict that arises under a
-point null.
+Section~\ref{sec-fixed} shows that the uncertainty-adjusted test does
+not control the error rate for fixed effects at the practical boundary,
+and Table~\ref{tbl-type1} shows that its exact size under the
+distributional null averages over rejections that are errors and
+rejections that are correct by the practical criterion. Which property
+matters depends on the reading of the null distribution. If effects vary
+across studies, as in a random-effects meta-analysis, the marginal size
+is a long-run rate over a population of studies, and the test checks
+whether the observed estimate is compatible with an effect drawn from
+\(N(\theta_0, \tau^2)\). This is Box's prior predictive check
+(\citeproc{ref-box1980sampling}{Box 1980}), and Costello and Watts
+estimate \(\tau\) from between-site variation in replication projects
+(\citeproc{ref-costello2020distributional}{Costello and Watts 2020}).
+If, as in most single studies, the effect is a fixed constant, the null
+distribution is a device that produces the critical value \(k_n\) and
+the large-sample threshold \(\delta\), and the error rates of
+Section~\ref{sec-fixed} are the relevant ones.
 
-\subsection{Advantages of the Proposed
-Framework}\label{advantages-of-the-proposed-framework}
+The normal form of the null distribution keeps the marginal distribution
+of the estimate normal, gives the closed form in Equation
+(\ref{eq-wtau}), and reduces to the point null as \(\tau \to 0\). It
+also places 5\% of its mass beyond \(\pm\delta\), on effects that the
+practical criterion regards as relevant. Another weighting would change
+the critical value, but any calibration that averages over the band,
+rather than taking its maximum, leaves the rejection rate at the
+boundary uncontrolled. Under either reading, a small \(p_\tau\)
+indicates that the estimate is large relative to \(\tau\), not that the
+effect is clinically important.
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\item
-  \textbf{Unified framework:} Effect size and statistical significance
-  are integrated into a single measure, eliminating the need to examine
-  them separately.
-\item
-  \textbf{Sample-size adaptation:} Unlike fixed significance thresholds,
-  our method naturally becomes more stringent as sample sizes grow large
-  enough to detect trivially small effects.
-\item
-  \textbf{Transparency:} Researchers must explicitly specify their
-  uncertainty parameter \(c\), forcing consideration of what effect
-  sizes are practically meaningful.
-\item
-  \textbf{Compatibility:} The framework extends naturally to all
-  Wald-type statistics (t-tests, regression coefficients, etc.).
-\end{enumerate}
+In Bayesian terms, \(\tau\) in the random-effects reading is a prior
+standard deviation. In our use, \(\tau\) is a statement about which
+effects are negligible, chosen on substantive grounds, and no posterior
+is computed. Regarding Lindley's paradox
+(\citeproc{ref-lindley1957statistical}{Lindley 1957}), for a fixed
+observed effect, \(z_{c\sigma}\) converges to \(\hat d/c\) instead of
+growing without bound, so the uncertainty-adjusted p-value does not tend
+to zero as it does under a point null. This removes one source of the
+divergence between p-values and Bayes factors in large samples, but it
+does not by itself reconcile frequentist and Bayesian conclusions about
+a point-null hypothesis.
 
-\subsection{Exploratory Extension: Multiple
-Testing}\label{exploratory-extension-multiple-testing}
+\subsection{Relation to Sample-Size-Dependent Significance
+Levels}\label{sec-adaptive}
 
-Testing many hypotheses at once can be viewed as increasing the
-uncertainty attached to each null hypothesis. A natural extension is to
-let the uncertainty grow with the number of hypotheses,
-\(c_m = c \cdot m^b\), instead of shrinking \(\alpha\) as in Bonferroni
-correction. With \(c = 0.01\) and \(b = 0.069\), this rule matches the
-Bonferroni threshold at \(m = 10^6\) and \(n = 10{,}000\), a
-configuration typical of genome-wide association studies
-(Figure~\ref{fig-multiple}).
+By Equation (\ref{eq-alphac}), the test is equivalent to comparing the
+conventional p-value with \(\alpha_c(n)\), which, by the normal tail
+approximation, decreases like
+\(\exp(-z_{1-\alpha/2}^2nc^2/2)/\sqrt{n}\), that is, exponentially in
+\(n\). The significance levels that Cox and Hinkley derived to keep the
+posterior odds approximately constant decrease like
+\((n \log n)^{-1/2}\) (\citeproc{ref-cox1974theoretical}{Cox and Hinkley
+1974, sec. 10.5}). With such a polynomially decreasing level, the
+critical effect size still tends to zero, only more slowly than under a
+fixed \(\alpha\); with \(\alpha_c(n)\), it tends to the positive limit
+\(\delta\), and at large \(n\) the procedure is a cutoff on the point
+estimate. The two approaches therefore answer different questions. A
+slowly decreasing level keeps the evidence required against a point null
+in step with the sample size and suits problems in which any departure
+from the null value matters, such as tests of a physical law or of
+randomization. The uncertainty-adjusted test sets a floor on the effects
+that can be declared significant and suits problems in which effects
+smaller than a specified \(\delta\) are of no interest.
 
-\begin{figure}[H]
+\subsection{Multiple Testing as Increased
+Uncertainty}\label{sec-multiple}
 
-\centering{
+The same uncertainty parameter can express multiplicity. When \(m\)
+hypotheses are tested and the null effects are viewed as draws from
+\(N(\theta_0, \tau^2)\), the largest of \(m\) negligible effects grows
+with \(m\), so the uncertainty attached to each null hypothesis grows as
+well. Setting
 
-\pandocbounded{\includegraphics[keepaspectratio]{redefinenullhypothesis_stats_files/figure-pdf/fig-multiple-1.pdf}}
+\begin{equation}\protect\phantomsection\label{eq-cm}{c_m = c\,\frac{z_{1-\alpha/(2m)}}{z_{1-\alpha/2}}}\end{equation}
 
-}
-
-\caption{\label{fig-multiple}Required p-value (\(p_{\text{req}}\)) by
-number of hypotheses (\(m\)): uncertainty control
-(\(c_m = c \cdot m^b\), \(c = 0.01\), \(b = 0.069\)) at several sample
-sizes vs Bonferroni correction}
-
-\end{figure}%
-
-At smaller sample sizes, however, the required p-value is far less
-stringent than the Bonferroni threshold (about \(5.5 \times 10^{-3}\) at
-\(n = 1{,}500\) and \(m = 10^6\), compared with \(5 \times 10^{-8}\)).
-Under the global point null, the rule therefore does not control the
-family-wise error rate, and the expected number of false positives can
-be large when \(n\) is small. We regard uncertainty control as an
-exploratory extension rather than a replacement for FWER or FDR control.
-Characterizing its error-rate properties, for example the rate at which
-effects smaller than \(1.96c_m\) are declared significant, and choosing
-\(b\) in a principled way are left for future work.
+makes the large-sample critical effect size of each test
+\(z_{1-\alpha/(2m)}c\), the value that a Bonferroni correction of the
+uncertainty-adjusted test would give; for \(m = 10^6\), \(c_m = 2.78c\).
+In this sense, a multiplicity correction acts on the same quantity as
+the null uncertainty, and a single parameter governs the p-value, the
+effect size threshold and the multiplicity adjustment. Equation
+(\ref{eq-cm}) contains no tuning constant. Because
+\(z_{1-\alpha/2}\sqrt{1 + nc_m^2} \ge z_{1-\alpha/(2m)}\) whenever
+\(nc^2 \ge 1\), the rule controls the family-wise error rate under the
+global point null for every \(m\) once \(nc^2 \ge 1\); this condition is
+sufficient, and below it control is not guaranteed in general. Like the
+single test, it does not control the error rate for effects near the
+threshold. Under the global distributional null, its per-test rejection
+rate decreases from \(\alpha\) toward \(\alpha/m\) as \(nc^2\) grows, so
+the Bonferroni bound \(\alpha\) on the family-wise error rate holds only
+in the limit. A full analysis of its error rates, including false
+discovery rates, is left for future work.
 
 \subsection{Limitations}\label{limitations}
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \item
-  \textbf{Parameter selection:} The choice of \(c\) requires domain
-  expertise and may be debated. We recommend sensitivity analyses across
-  plausible \(c\) values.
+  \textbf{Choice of the threshold:} The threshold \(\delta\) requires
+  substantive judgment and may be debated, and conclusions can depend on
+  it. We therefore suggest reporting \(\delta^*\) and examining a
+  plausible range of thresholds.
+\item
+  \textbf{Error control at the threshold:} The test does not control the
+  rejection rate for effects at or near \(\delta\)
+  (Section~\ref{sec-fixed}). When this control is required, the
+  Hodges--Lehmann test or a minimum-effect test should be used.
+\item
+  \textbf{Reference distributions:} Exact results require normal
+  observations. The unequal-variance extension, regression with
+  estimated standard errors, and generalized linear models rely on
+  approximate or large-sample reference distributions.
 \item
   \textbf{Not a complete solution:} This method addresses one limitation
-  of p-values (sensitivity to sample size for trivial effects) but does
-  not solve all problems with null hypothesis significance testing.
-\item
-  \textbf{Clustered/dependent data:} When observations are not
-  independent (e.g., repeated measures, hierarchical data), the
-  effective sample size differs from the total number of observations.
-  For GEE or mixed models, consider using the number of independent
-  clusters or an appropriate effective sample size rather than total
-  \(n\).
-\item
-  \textbf{Novel approach:} As a relatively new method (first documented
-  in 2018), more empirical evaluation across diverse applications is
-  needed.
+  of p-values, their sensitivity to sample size for negligible effects,
+  but does not solve other problems with null hypothesis significance
+  testing.
 \end{enumerate}
 
 \section{Conclusions}\label{sec-conclusion}
 
-We have presented a redefined hypothesis testing framework that
-incorporates uncertainty into the null hypothesis. By acknowledging that
-point null hypotheses are unrealistic, our method provides
-effect-size-integrated p-values that prevent trivially small differences
-from achieving statistical significance. The test has exact size under
-the distributional null and is conservative under the point null, while
-providing researchers with a principled tool to distinguish between
-statistical and practical significance.
+A single uncertainty parameter \(\tau\), attached to the null
+hypothesis, integrates the effect size into the p-value. The statistic
+\(W_\tau = (\hat\theta - \theta_0)/\sqrt{\mathrm{se}^2 + \tau^2}\)
+reduces to the conventional Wald statistic when \(\tau = 0\) and, for a
+fixed observed effect, no longer grows without bound as the sample size
+increases. It coincides with Box's prior predictive check and with the
+distributional null test of Costello and Watts, and its exact size
+refers to effects drawn from the null distribution. For a fixed effect,
+the test is consistent on both sides of \(\delta = z_{1-\alpha/2}\tau\),
+and observed effects smaller than \(\delta\) are never significant. The
+rejection probability for a true effect at \(\delta\), however,
+approaches 0.5, so the test does not protect against declaring effects
+at or just below \(\delta\) significant.
 
-The minimum detectable effect
-\(\text{MDE}(n) = z_{1-\alpha/2}\sqrt{1/n + c^2}\) provides a natural
-floor on detectable effects. Letting the uncertainty grow with the
-number of hypotheses (\(c_m = c \cdot m^b\)) is a possible extension to
-multiple testing whose error-rate properties remain to be established.
-
-We encourage researchers to adopt this framework alongside traditional
-analyses, particularly in large-sample studies where the distinction
-between statistical and practical significance is most critical.
+We therefore recommend the uncertainty-adjusted test as a simple screen
+for practically relevant effects in large samples, with \(\tau\)
+specified in the units of the parameter and reported together with the
+estimate, its confidence interval and \(\delta^*\). When the probability
+of declaring a negligible effect important must be controlled, the
+Hodges--Lehmann minimum-effect test should be used, and an equivalence
+test should be used when the aim is to show that an effect is
+negligible.
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
-\emph{This work was originally conceived in 2017 and first publicly
-documented on November 8, 2018 at
-https://blog.zarathu.com/posts/2018-11-08-redefinenullhypothesis/}
-
 \textbf{Supplementary Materials:} The following supporting information
 can be downloaded at: www.mdpi.com/xxx/s1. Code S1: R scripts
-reproducing all simulations, tables, and figures.
+reproducing all simulations, tables, and figures, including a script
+that downloads and processes the natality data.
 
 \textbf{Author Contributions:} Conceptualization, J.K.; methodology,
 J.K. and T.S.; software, T.S.; validation, T.S.; formal analysis, J.K.
@@ -1022,19 +1437,28 @@ authors have read and agreed to the published version of the manuscript.
 
 \textbf{Funding:} This research received no external funding.
 
-\textbf{Data Availability Statement:} The birth weight data analyzed in
-this study are publicly available as the dataset \texttt{birthwt} in the
-R package MASS. The R code used to generate all simulation results,
-tables, and figures is available at
-\url{https://github.com/staehee/redefinenullhypothesis/tree/main/code}
+\textbf{Data Availability Statement:} The birth weight data of Hosmer
+and Lemeshow are publicly available as the dataset \texttt{birthwt} in
+the R package MASS. The 2023 US natality public-use file is available
+from the National Center for Health Statistics at
+\url{https://www.cdc.gov/nchs/data_access/vitalstatsonline.htm}. The R
+code used to generate all simulation results, tables, and figures is
+available at
+\url{https://github.com/jinseob2kim/redefinenullhypothesis/tree/main/code}
 and as Code S1 in the Supplementary Materials.
 
-\textbf{Acknowledgments:} During the preparation of this manuscript, the
-authors used Claude (Anthropic; Claude Opus 5.5) for the purposes of
-reviewing the manuscript structure, drafting and editing text, checking
-derivations, and assisting with code. The authors have reviewed and
-edited the output and take full responsibility for the content of this
-publication.
+\textbf{Acknowledgments:} We thank the academic editor and three
+anonymous reviewers, whose comments led to the analysis of error rates
+for fixed effects in Section~\ref{sec-fixed} and to the parameter-scale
+formulation in Section~\ref{sec-extension}. An early version of the idea
+in Section~\ref{sec-shrink} was described by the first author in a blog
+post in 2018
+(\url{https://blog.zarathu.com/posts/2018-11-08-redefinenullhypothesis/}).
+During the preparation of this manuscript, the authors used Claude
+(Anthropic; Claude Opus 5.5) for the purposes of reviewing the
+manuscript structure, drafting and editing text, checking derivations,
+and assisting with code. The authors have reviewed and edited the output
+and take full responsibility for the content of this publication.
 
 \textbf{Conflicts of Interest:} The authors declare no conflicts of
 interest.
@@ -1068,10 +1492,26 @@ Modelling and Robustness.''} \emph{Journal of the Royal Statistical
 Society: Series A (General)} 143 (4): 383--430.
 \url{https://doi.org/10.2307/2982063}.
 
+\bibitem[\citeproctext]{ref-christian2003effects}
+Christian, Parul, Subarna K. Khatry, Joanne Katz, et al. 2003.
+{``Effects of Alternative Maternal Micronutrient Supplements on Low
+Birth Weight in Rural {Nepal}: Double Blind Randomised Community
+Trial.''} \emph{BMJ} 326 (7389): 571.
+\url{https://doi.org/10.1136/bmj.326.7389.571}.
+
 \bibitem[\citeproctext]{ref-cohen1994earth}
 Cohen, Jacob. 1994. {``The Earth Is Round (\(p < .05\)).''}
 \emph{American Psychologist} 49 (12): 997--1003.
 \url{https://doi.org/10.1037/0003-066X.49.12.997}.
+
+\bibitem[\citeproctext]{ref-costello2020distributional}
+Costello, Fintan, and Paul Watts. 2020. \emph{Distributional Null
+Hypothesis Testing with the {T} Distribution}. arXiv preprint
+arXiv:2010.07813. \url{https://doi.org/10.48550/arXiv.2010.07813}.
+
+\bibitem[\citeproctext]{ref-cox1974theoretical}
+Cox, D. R., and D. V. Hinkley. 1974. \emph{Theoretical Statistics}.
+Chapman; Hall.
 
 \bibitem[\citeproctext]{ref-hodges1954testing}
 Hodges, J. L., and E. L. Lehmann. 1954. {``Testing the Approximate
@@ -1101,6 +1541,12 @@ Tests, Correlations, and Meta-Analyses.''} \emph{Social Psychological
 and Personality Science} 8 (4): 355--62.
 \url{https://doi.org/10.1177/1948550617697177}.
 
+\bibitem[\citeproctext]{ref-lakens2018equivalence}
+Lakens, Daniël, Anne M. Scheel, and Peder M. Isager. 2018.
+{``Equivalence Testing for Psychological Research: A Tutorial.''}
+\emph{Advances in Methods and Practices in Psychological Science} 1 (2):
+259--69. \url{https://doi.org/10.1177/2515245918770963}.
+
 \bibitem[\citeproctext]{ref-lin2013too}
 Lin, Mingfeng, Henry C. Lucas, and Galit Shmueli. 2013. {``Too Big to
 Fail: Large Samples and the \(p\)-Value Problem.''} \emph{Information
@@ -1115,6 +1561,24 @@ Lindley, D. V. 1957. {``A Statistical Paradox.''} \emph{Biometrika} 44
 Meehl, Paul E. 1967. {``Theory-Testing in Psychology and Physics: A
 Methodological Paradox.''} \emph{Philosophy of Science} 34 (2): 103--15.
 \url{https://doi.org/10.1086/288135}.
+
+\bibitem[\citeproctext]{ref-murphy1999testing}
+Murphy, Kevin R., and Brett Myors. 1999. {``Testing the Hypothesis That
+Treatments Have Negligible Effects: Minimum-Effect Tests in the General
+Linear Model.''} \emph{Journal of Applied Psychology} 84 (2): 234--48.
+\url{https://doi.org/10.1037/0021-9010.84.2.234}.
+
+\bibitem[\citeproctext]{ref-nchs2024natality}
+National Center for Health Statistics. 2024. \emph{Natality Public-Use
+File and User Guide, 2023}. National Center for Health Statistics:
+Hyattsville, MD, USA.
+\url{https://www.cdc.gov/nchs/data_access/vitalstatsonline.htm}.
+
+\bibitem[\citeproctext]{ref-peacock2021minimal}
+Peacock, Janet L., Jessica Lo, Judith R. Rees, and Odile Sauzet. 2021.
+{``Minimal Clinically Important Difference in Means in Vulnerable
+Populations: Challenges and Solutions.''} \emph{BMJ Open} 11 (11):
+e052338. \url{https://doi.org/10.1136/bmjopen-2021-052338}.
 
 \bibitem[\citeproctext]{ref-sullivan2012using}
 Sullivan, Gail M, and Richard Feinn. 2012. {``Using Effect Size---or Why
