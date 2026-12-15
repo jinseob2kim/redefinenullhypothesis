@@ -27,8 +27,8 @@ fig4 <- ggplot(power_exact, aes(n, power, color = factor(c), linetype = factor(c
   geom_line(linewidth = 0.8) +
   geom_point(data = power_data, size = 1.6) +
   facet_wrap(~d, ncol = 2, labeller = label_bquote(cols = "True effect" ~ italic(d) == .(d))) +
-  scale_x_log10("Sample size (n)", breaks = 10^(1:5), labels = scales::comma) +
-  scale_y_continuous("Power", limits = c(0, 1)) +
+  scale_x_log10("Sample size (n)", breaks = 10^(1:5), labels = lab_mdpi) +
+  scale_y_continuous("Power", limits = c(0, 1), labels = lab_mdpi) +
   labs(color = expression(italic(c)), linetype = expression(italic(c))) +
   geom_hline(yintercept = 0.8, linetype = "dashed", alpha = 0.5) +
   scale_color_brewer(palette = "Set1") +

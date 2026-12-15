@@ -8,6 +8,8 @@ fig1 <- ggplot(h, aes(x, Density, colour = factor(tau))) +
   geom_line(linewidth = 0.8) +
   labs(color = expression(tau)) +
   xlab(expression(mu)) +
+  scale_x_continuous(labels = lab_mdpi) +
+  scale_y_continuous(labels = lab_mdpi) +
   scale_color_brewer(palette = "Set1")
 
 # Figure 2
@@ -17,11 +19,11 @@ setkey(comp, Z, N)
 dd <- comp[c == 0][comp]
 fig2 <- ggplot(dd, aes(p, i.p, color = factor(i.c))) +
   geom_line(linewidth = 0.7) +
-  facet_wrap(~N, ncol = 2, labeller = label_bquote(cols = italic(n) == .(format(N, big.mark = ",")))) +
+  facet_wrap(~N, ncol = 2, labeller = label_bquote(cols = italic(n) == .(lab_mdpi(N)))) +
   scale_x_continuous(expression(italic(p)), trans = reverselog_trans(10),
-                     breaks = c(0.5, 0.05, 0.005), limits = c(1, 10^(-3))) +
+                     breaks = c(0.5, 0.05, 0.005), limits = c(1, 10^(-3)), labels = lab_mdpi) +
   scale_y_continuous(expression(italic(p)[italic(c)*sigma]), trans = reverselog_trans(10),
-                     breaks = c(0.5, 0.05, 0.005), limits = c(1, 10^(-3))) +
+                     breaks = c(0.5, 0.05, 0.005), limits = c(1, 10^(-3)), labels = lab_mdpi) +
   labs(color = expression(italic(c))) +
   scale_color_brewer(palette = "Set1") +
   theme(axis.title.y = element_text(angle = 0, vjust = 0.5))
@@ -32,8 +34,8 @@ mde_data <- CJ(n = 10^seq(0.5, 5, by = 0.01), c = c_vals)
 mde_data[, k := za * sqrt(1/n + c^2)]
 fig3 <- ggplot(mde_data, aes(n, k, color = factor(c))) +
   geom_line(linewidth = 0.8) +
-  scale_x_log10("Sample size (n)", breaks = 10^(1:5), labels = scales::comma) +
-  scale_y_log10("Critical effect size", breaks = c(0.01, 0.05, 0.1, 0.2, 0.5, 1)) +
+  scale_x_log10("Sample size (n)", breaks = 10^(1:5), labels = lab_mdpi) +
+  scale_y_log10("Critical effect size", breaks = c(0.01, 0.05, 0.1, 0.2, 0.5, 1), labels = lab_mdpi) +
   labs(color = expression(italic(c))) +
   scale_color_brewer(palette = "Set1") +
   geom_hline(yintercept = za * c_vals[-1], linetype = "dashed", alpha = 0.3)

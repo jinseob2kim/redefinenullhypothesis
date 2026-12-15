@@ -52,9 +52,9 @@ fig5 <- ggplot(oc_long, aes(d, Rate, color = Procedure, linetype = Procedure)) +
   geom_line(linewidth = 0.7) +
   geom_vline(xintercept = delta0, linetype = "dashed", alpha = 0.5) +
   geom_hline(yintercept = 0.05, linetype = "dotted", alpha = 0.7) +
-  facet_wrap(~n, labeller = label_bquote(cols = italic(n) == .(format(n, big.mark = ",")))) +
-  scale_x_continuous(expression("True effect" ~ italic(d)), breaks = seq(0, 0.4, by = 0.1)) +
-  scale_y_continuous("Rejection rate", limits = c(0, 1)) +
+  facet_wrap(~n, labeller = label_bquote(cols = italic(n) == .(lab_mdpi(n)))) +
+  scale_x_continuous(expression("True effect" ~ italic(d)), breaks = seq(0, 0.4, by = 0.1), labels = lab_mdpi) +
+  scale_y_continuous("Rejection rate", limits = c(0, 1), labels = lab_mdpi) +
   scale_color_brewer(palette = "Set1") +
   scale_linetype_manual(values = c("solid", "solid", "longdash", "dotdash", "twodash")) +
   theme(legend.position = "bottom", legend.title = element_blank()) +
