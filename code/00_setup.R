@@ -87,4 +87,12 @@ dstar <- function(est, se, df, test = c("p_tau", "p_hl"), alpha = 0.05) {
 # Uncertainty for m hypotheses (Equation eq-cm, Section 5.3)
 c_m <- function(c, m, alpha = 0.05) c * qnorm(1 - alpha / (2 * m)) / qnorm(1 - alpha/2)
 
+# Tick labels in MDPI style: true minus sign (U+2212); thousands separators only for 5+ digits
+lab_mdpi <- function(x) {
+  s <- format(x, trim = TRUE, scientific = FALSE)
+  big <- !is.na(x) & abs(x) >= 10000
+  s[big] <- formatC(x[big], format = "d", big.mark = ",")
+  gsub("-", "\u2212", s, fixed = TRUE)
+}
+
 theme_set(theme_bw(base_size = 12))

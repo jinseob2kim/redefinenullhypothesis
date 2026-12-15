@@ -7,8 +7,8 @@ sn[, N := SampleNew(d, c)]
 fig6 <- ggplot(sn[N <= 50000 & !is.na(N)], aes(d, N, colour = factor(c))) +
   geom_line(linewidth = 0.8) +
   labs(color = expression(italic(c))) +
-  scale_y_log10("Required sample size", breaks = c(10, 100, 1000, 10000)) +
-  scale_x_log10("True effect (d)", breaks = c(0.05, 0.1, 0.2, 0.5, 1)) +
+  scale_y_log10("Required sample size", breaks = c(10, 100, 1000, 10000), labels = lab_mdpi) +
+  scale_x_log10("True effect (d)", breaks = c(0.05, 0.1, 0.2, 0.5, 1), labels = lab_mdpi) +
   scale_color_brewer(palette = "Set1")
 ggsave(file.path(out_dir, "fig6_samplesize.pdf"), fig6, width = 8, height = 5)
 
